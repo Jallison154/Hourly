@@ -1,96 +1,84 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import type { TimeEntry, User } from '../types'
+import { Badge } from './ui'
 
 interface ActiveTimerProps {
   entry: TimeEntry
   user: User
+  /** Controls rendered under the timer (clock out, custom time, cancel). */
+  children?: ReactNode
 }
 
-export default function ActiveTimer({ entry, user }: ActiveTimerProps) {
-  const [elapsedTime, setElapsedTime] = useState(0)
-  const [earnings, setEarnings] = useState(0)
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * The shift in progress. entry.clockIn is already rounded by the backend, so elapsed
+ * time is measured from the stored value.
+ */
+export default function ActiveTimer({ entry, user, children }: ActiveTimerProps) {
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    const updateTimer = () => {
-      // entry.clockIn is already rounded down to the previous interval by the backend
-      // (e.g., if you clocked in at 5:02, it's stored as 5:00)
-      const clockIn = new Date(entry.clockIn)
-      const now = new Date()
-      
-      // Calculate elapsed time in milliseconds, then convert to seconds
-      // This accounts for the rounding - if you clocked in at 5:02 (rounded to 5:00),
-      // and it's now 5:02, elapsed will be 2 minutes (120 seconds)
-      let elapsed = (now.getTime() - clockIn.getTime()) / 1000 // seconds
-      
-      // Ensure elapsed time is never negative (in case of timezone issues)
-      elapsed = Math.max(0, elapsed)
-      
-      setElapsedTime(elapsed)
-
-      // Calculate real-time earnings based on elapsed time
-      const hours = elapsed / 3600
-      const hourlyRate = user.hourlyRate || 0
-      setEarnings(Math.max(0, hours * hourlyRate))
-    }
-
-    // Update immediately, then set interval
-    updateTimer()
-    const interval = setInterval(updateTimer, 1000) // Update every second
-
+    const interval = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(interval)
-  }, [entry.clockIn, user.hourlyRate])
+  }, [])
 
-  const hours = Math.max(0, Math.floor(elapsedTime / 3600))
-  const minutes = Math.max(0, Math.floor((elapsedTime % 3600) / 60))
-  const seconds = Math.max(0, Math.floor(elapsedTime % 60))
+  const start = new Date(entry.clockIn)
+  const elapsed = Math.max(0, (now - start.getTime()) / 1000)
+  const hours = Math.floor(elapsed / 3600)
+  const minutes = Math.floor((elapsed % 3600) / 60)
+  const seconds = Math.floor(elapsed % 60)
+  const earnings = (elapsed / 3600) * (user.hourlyRate || 0)
+  const startedAt = start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const startedToday = start.toDateString() === new Date(now).toDateString()
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="mb-6 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 p-5 text-white shadow-2xl sm:p-8"
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="relative mb-4 overflow-hidden rounded-card border border-line bg-surface shadow-card"
+      aria-label="Current shift"
     >
-      <div className="text-center">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-4"
-        >
-          <p className="text-sm font-medium opacity-90 mb-2">CLOCKED IN</p>
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
-            <span className="text-sm">Active</span>
-          </div>
-        </motion.div>
+      {/* Brand wash behind the timer */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-brand/15 to-transparent"
+      />
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1 }}
-          className="mb-6"
-        >
-          <div className="mb-2 text-4xl font-bold tabular-nums sm:text-6xl">
-            {String(hours).padStart(2, '0')}:
-            {String(minutes).padStart(2, '0')}:
-            {String(seconds).padStart(2, '0')}
-          </div>
-          <p className="text-sm opacity-80">Time Elapsed</p>
-        </motion.div>
+      <div className="relative px-5 pb-5 pt-5 text-center sm:px-8 sm:pt-7">
+        <Badge tone="success" dot pulse>
+          On the clock
+        </Badge>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white/20 backdrop-blur-sm rounded-lg p-3"
+        <p
+          className="tabular mt-4 font-display text-6xl font-bold tracking-tight text-ink sm:text-7xl"
+          role="timer"
+          aria-live="off"
         >
-          <p className="text-xs opacity-90 mb-1">Current Earnings</p>
-          <p className="text-xl font-bold tabular-nums">
-            ${earnings.toFixed(2)}
-          </p>
-        </motion.div>
+          {pad(hours)}
+          <span className="text-ink-subtle">:</span>
+          {pad(minutes)}
+          <span className="text-3xl text-ink-subtle sm:text-4xl">:{pad(seconds)}</span>
+        </p>
+
+        <div className="mt-3 flex items-center justify-center gap-4 text-sm text-ink-muted">
+          <span>
+            Started {startedToday ? '' : `${start.toLocaleDateString([], { month: 'short', day: 'numeric' })} `}
+            {startedAt}
+          </span>
+          {user.hourlyRate ? (
+            <>
+              <span aria-hidden className="h-1 w-1 rounded-full bg-line-strong" />
+              <span>
+                <span className="tabular font-semibold text-ink">${earnings.toFixed(2)}</span> earned
+              </span>
+            </>
+          ) : null}
+        </div>
       </div>
-    </motion.div>
+
+      {children && <div className="relative border-t border-line px-5 py-5 sm:px-8">{children}</div>}
+    </motion.section>
   )
 }
-

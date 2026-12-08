@@ -13,6 +13,8 @@ import { formatHours } from '../utils/date'
 import type { Metrics, TimeEntry, WeeklySchedule } from '../types'
 import PullToRefresh from '../components/PullToRefresh'
 import Button from '../components/Button'
+import { Badge, Card, EmptyState, LoadingState, Page, PageHeader, Stat } from '../components/ui'
+import { CalendarDaysIcon, ChevronRightIcon, ClockIcon, DocumentTextIcon } from '@heroicons/react/24/outline'
 
 const DAY_KEYS = [
   'sunday',
@@ -178,188 +180,164 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center text-okami-muted">
-        Loading…
-      </div>
+      <Page>
+        <LoadingState />
+      </Page>
     )
   }
 
+  const shortDate = (d: string | Date) =>
+    new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const timeOf = (d: string | Date) =>
+    new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const weekPct = Math.min(100, (weekHours / otThreshold) * 100)
+
   return (
     <PullToRefresh onRefresh={load}>
-      <div className="mx-auto max-w-3xl px-4 py-6 page-with-nav sm:px-6 lg:px-8">
+      <Page>
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="mb-6 flex items-start justify-between gap-3">
-            <div>
-              <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
-                Home
-              </h1>
-              <p className="mt-1 text-sm text-okami-muted">
-                {user?.name ? `Hi, ${user.name.split(' ')[0]}` : 'Your day at a glance'}
-              </p>
-            </div>
-            <Link
-              to="/"
-              className="shrink-0 rounded-xl bg-okami-accent px-3 py-2 text-sm font-semibold text-white shadow-sm"
-            >
-              Open Clock
-            </Link>
-          </div>
+          <PageHeader
+            eyebrow={new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+            title={user?.name ? `Hi, ${user.name.split(' ')[0]}` : 'Home'}
+            subtitle="Your week at a glance"
+          />
 
           {/* Clock status */}
-          <section className="mb-4 rounded-2xl border border-okami-border bg-okami-panel p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-okami-muted">
-                  Clock status
-                </p>
-                <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
-                  {isClockedIn ? 'Clocked in' : 'Clocked out'}
-                </p>
-                {liveShiftLabel && (
-                  <p className="mt-0.5 font-mono text-sm text-okami-accent">{liveShiftLabel}</p>
-                )}
-              </div>
-              <span
-                className={`inline-flex h-3 w-3 rounded-full ${
-                  isClockedIn ? 'bg-okami-success animate-pulse' : 'bg-gray-300 dark:bg-gray-600'
-                }`}
-                aria-hidden
+          <Link
+            to="/"
+            className="group mb-4 flex items-center justify-between gap-4 rounded-card border border-line bg-surface p-5 shadow-card transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
+          >
+            <div className="min-w-0">
+              <Badge tone={isClockedIn ? 'success' : 'neutral'} dot pulse={isClockedIn}>
+                {isClockedIn ? 'On the clock' : 'Off the clock'}
+              </Badge>
+              <p className="tabular mt-2 font-display text-3xl font-bold tracking-tight text-ink">
+                {liveShiftLabel ?? formatHours(todayHours)}
+              </p>
+              <p className="mt-0.5 text-sm text-ink-muted">
+                {activeEntry ? `Shift started ${timeOf(activeEntry.clockIn)}` : 'Worked today'}
+              </p>
+            </div>
+            <span className="flex shrink-0 items-center gap-1 rounded-2xl bg-accent px-4 py-3 text-sm font-semibold text-on-accent transition-colors group-hover:bg-accent-hover">
+              {isClockedIn ? 'Open clock' : 'Clock in'}
+              <ChevronRightIcon className="h-4 w-4" aria-hidden />
+            </span>
+          </Link>
+
+          {/* Week progress */}
+          <Card className="mb-4" padding="md">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-base font-semibold text-ink">This week</h2>
+              <p className="tabular text-sm text-ink-muted">
+                <span className="font-semibold text-ink">{formatHours(weekHours)}</span> of {otThreshold}h
+              </p>
+            </div>
+            <div
+              className="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-2"
+              role="progressbar"
+              aria-label="Hours this week"
+              aria-valuemin={0}
+              aria-valuemax={otThreshold}
+              aria-valuenow={Math.round(weekHours * 10) / 10}
+            >
+              <div
+                className={`h-full rounded-full transition-[width] duration-700 ${hoursLeft <= 0 ? 'bg-warning' : 'bg-brand'}`}
+                style={{ width: `${weekPct}%` }}
               />
             </div>
-          </section>
-
-          {/* Hours summary */}
-          <section className="mb-4 grid grid-cols-2 gap-3">
-            <StatCard label="Today" value={formatHours(todayHours)} />
-            <StatCard label="This week" value={formatHours(weekHours)} />
-            <StatCard
-              label="Until OT"
-              value={
-                hoursLeft > 0
-                  ? formatHours(hoursLeft)
-                  : `${formatHours(Math.abs(hoursLeft))} OT`
-              }
-              accent={hoursLeft <= 0}
-            />
-            <StatCard
-              label="Pay period"
-              value={formatHours(periodHours)}
-              hint={
-                metrics?.payPeriod
-                  ? `${new Date(metrics.payPeriod.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${new Date(metrics.payPeriod.end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
-                  : undefined
-              }
-            />
-          </section>
+            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
+              <Stat label="Today" value={formatHours(todayHours)} />
+              <Stat
+                label={hoursLeft > 0 ? 'Until overtime' : 'Overtime'}
+                value={formatHours(Math.abs(hoursLeft))}
+                tone={hoursLeft <= 0 ? 'warning' : undefined}
+              />
+              <Stat
+                label="Pay period"
+                value={formatHours(periodHours)}
+                hint={metrics?.payPeriod ? `${shortDate(metrics.payPeriod.start)} – ${shortDate(metrics.payPeriod.end)}` : undefined}
+              />
+            </div>
+          </Card>
 
           {/* Next shift + timesheet */}
-          <section className="mb-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-okami-border bg-okami-panel p-4 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wide text-okami-muted">
-                Next scheduled
-              </p>
-              <p className="mt-1 text-base font-semibold text-gray-900 dark:text-white">
-                {nextShiftLabel}
-              </p>
-              <Link to="/schedule" className="mt-2 inline-block text-sm font-medium text-okami-accent">
-                View schedule
-              </Link>
-            </div>
-            <div className="rounded-2xl border border-okami-border bg-okami-panel p-4 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wide text-okami-muted">
-                Timesheet
-              </p>
-              <p className="mt-1 text-base font-semibold capitalize text-gray-900 dark:text-white">
-                {timesheetStatus ? String(timesheetStatus).toLowerCase() : 'Open'}
-              </p>
-              <Link to="/timesheet" className="mt-2 inline-block text-sm font-medium text-okami-accent">
-                Open timesheet
-              </Link>
-            </div>
-          </section>
+          <div className="mb-4 grid gap-3 sm:grid-cols-2">
+            <ShortcutCard to="/schedule" icon={CalendarDaysIcon} label="Next scheduled" value={nextShiftLabel} />
+            <ShortcutCard
+              to="/timesheet"
+              icon={DocumentTextIcon}
+              label="Timesheet"
+              value={timesheetStatus ? String(timesheetStatus).toLowerCase() : 'Open'}
+              capitalize
+            />
+          </div>
 
           {/* Recent activity */}
-          <section className="mb-4 rounded-2xl border border-okami-border bg-okami-panel p-4 shadow-sm">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Recent activity</h2>
-              <Link to="/timesheet" className="text-sm font-medium text-okami-accent">
-                All entries
+          <Card className="mb-4" padding="none">
+            <div className="flex items-center justify-between px-5 pb-2 pt-5">
+              <h2 className="text-base font-semibold text-ink">Recent shifts</h2>
+              <Link to="/timesheet" className="text-sm font-semibold text-accent-ink hover:underline">
+                See all
               </Link>
             </div>
             {recent.length === 0 ? (
-              <p className="text-sm text-okami-muted">No entries this week yet.</p>
+              <EmptyState icon={ClockIcon} title="No shifts this week yet" description="Clock in and they’ll show up here." />
             ) : (
-              <ul className="divide-y divide-okami-border">
-                {recent.map((entry) => {
-                  const cin = new Date(entry.clockIn)
-                  const hours = hoursFromEntry(entry, now)
-                  return (
-                    <li key={entry.id} className="flex items-center justify-between py-2.5 text-sm">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-gray-900 dark:text-white">
-                          {cin.toLocaleDateString(undefined, {
-                            weekday: 'short',
-                            month: 'short',
-                            day: 'numeric',
-                          })}
-                        </p>
-                        <p className="text-okami-muted">
-                          {cin.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
-                          {entry.clockOut
-                            ? ` – ${new Date(entry.clockOut).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
-                            : ' – now'}
-                        </p>
-                      </div>
-                      <span className="shrink-0 font-medium text-gray-800 dark:text-gray-200">
-                        {formatHours(hours)}
-                      </span>
-                    </li>
-                  )
-                })}
+              <ul className="divide-y divide-line px-5 pb-2">
+                {recent.map((entry) => (
+                  <li key={entry.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-ink">
+                        {new Date(entry.clockIn).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
+                      </p>
+                      <p className="tabular text-ink-muted">
+                        {timeOf(entry.clockIn)} – {entry.clockOut ? timeOf(entry.clockOut) : 'now'}
+                      </p>
+                    </div>
+                    <span className="tabular shrink-0 font-semibold text-ink">{formatHours(hoursFromEntry(entry, now))}</span>
+                  </li>
+                ))}
               </ul>
             )}
-          </section>
+          </Card>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Link to="/dashboard" className="flex-1">
-              <Button variant="secondary" size="md" fullWidth>
-                Detailed metrics
-              </Button>
-            </Link>
-            <Link to="/" className="flex-1">
-              <Button variant="primary" size="md" fullWidth>
-                {isClockedIn ? 'Go to Clock' : 'Clock in'}
-              </Button>
-            </Link>
-          </div>
+          <Link to="/dashboard" className="block">
+            <Button variant="secondary" size="md" fullWidth>
+              Detailed metrics
+            </Button>
+          </Link>
         </motion.div>
-      </div>
+      </Page>
     </PullToRefresh>
   )
 }
 
-function StatCard({
+function ShortcutCard({
+  to,
+  icon: Icon,
   label,
   value,
-  hint,
-  accent,
+  capitalize,
 }: {
+  to: string
+  icon: typeof ClockIcon
   label: string
   value: string
-  hint?: string
-  accent?: boolean
+  capitalize?: boolean
 }) {
   return (
-    <div className="rounded-2xl border border-okami-border bg-okami-panel p-3.5 shadow-sm">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-okami-muted">{label}</p>
-      <p
-        className={`mt-1 text-xl font-bold tabular-nums ${
-          accent ? 'text-okami-accent' : 'text-gray-900 dark:text-white'
-        }`}
-      >
-        {value}
-      </p>
-      {hint && <p className="mt-0.5 text-[11px] text-okami-muted">{hint}</p>}
-    </div>
+    <Link
+      to={to}
+      className="group flex items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium text-ink-muted">{label}</p>
+        <p className={`truncate font-semibold text-ink ${capitalize ? 'capitalize' : ''}`}>{value}</p>
+      </div>
+      <ChevronRightIcon className="h-5 w-5 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5" aria-hidden />
+    </Link>
   )
 }

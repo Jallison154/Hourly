@@ -40,7 +40,7 @@ function Section({
     <section className="mb-5 overflow-hidden rounded-2xl border border-okami-border bg-okami-panel shadow-sm">
       <div className="flex items-center gap-2 border-b border-okami-border px-4 py-3">
         <Icon className="h-5 w-5 text-okami-accent" aria-hidden />
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-white">{title}</h2>
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
       </div>
       <ul className="divide-y divide-okami-border">{children}</ul>
     </section>
@@ -52,15 +52,15 @@ function Row({ to, label, description }: SettingsLink) {
     <li>
       <Link
         to={to}
-        className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+        className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-2"
       >
         <div className="min-w-0">
-          <p className="text-sm font-medium text-gray-900 dark:text-white">{label}</p>
+          <p className="text-sm font-medium text-ink">{label}</p>
           {description && (
             <p className="mt-0.5 text-xs text-okami-muted">{description}</p>
           )}
         </div>
-        <ChevronRightIcon className="h-5 w-5 shrink-0 text-gray-400" aria-hidden />
+        <ChevronRightIcon className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden />
       </Link>
     </li>
   )
@@ -75,7 +75,7 @@ function StaticRow({
 }) {
   return (
     <li className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-3">
-      <p className="text-sm font-medium text-gray-900 dark:text-white">{label}</p>
+      <p className="text-sm font-medium text-ink">{label}</p>
       <p className="text-sm text-okami-muted">{value}</p>
     </li>
   )
@@ -128,7 +128,7 @@ export default function Settings() {
     <PullToRefresh onRefresh={handleRefresh}>
       <div className="mx-auto max-w-2xl px-4 py-6 page-with-nav sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
             Settings
           </h1>
           <p className="mt-1 text-sm text-okami-muted">
@@ -192,17 +192,17 @@ export default function Settings() {
                   type="button"
                   onClick={handleExport}
                   disabled={exporting}
-                  className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-black/[0.03] disabled:opacity-60 dark:hover:bg-white/[0.04]"
+                  className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2 disabled:opacity-60"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">
+                    <p className="text-sm font-medium text-ink">
                       {exporting ? 'Exporting…' : 'Export all entries'}
                     </p>
                     <p className="mt-0.5 text-xs text-okami-muted">
                       Download every time entry as a CSV backup
                     </p>
                   </div>
-                  <ArrowDownTrayIcon className="h-5 w-5 shrink-0 text-gray-400" aria-hidden />
+                  <ArrowDownTrayIcon className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden />
                 </button>
               </li>
               <Row

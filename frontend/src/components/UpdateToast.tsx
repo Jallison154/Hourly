@@ -15,10 +15,10 @@ export default function UpdateToast() {
 
   return (
     <div
-      className="fixed inset-x-4 z-[70] mx-auto max-w-md rounded-2xl border border-okami-border bg-okami-panel p-4 shadow-xl dark:bg-gray-800"
+      className="fixed inset-x-4 z-[70] mx-auto max-w-md rounded-2xl border border-okami-border bg-okami-panel p-4 shadow-xl"
       style={{ bottom: 'calc(var(--nav-clearance) + 0.5rem)' }}
     >
-      <p className="text-sm font-medium text-gray-900 dark:text-white">
+      <p className="text-sm font-medium text-ink">
         A new version of Hourly is available.
       </p>
       <div className="mt-3 flex gap-2">

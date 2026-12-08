@@ -21,7 +21,7 @@ export default function OfflineBanner() {
   return (
     <div
       role="status"
-      className="fixed top-0 inset-x-0 z-[70] bg-amber-600 text-white text-center text-sm font-medium px-3 py-2"
+      className="fixed top-0 inset-x-0 z-[70] bg-warning text-on-warning text-center text-sm font-medium px-3 py-2"
       style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
       You are offline. Clock status may be outdated until you reconnect.

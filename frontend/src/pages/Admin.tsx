@@ -77,7 +77,7 @@ export default function Admin() {
             className="flex items-center justify-between mb-4 gap-3"
           >
             <div>
-              <h1 className="text-2xl sm:text-3xl font-display font-bold text-gray-900 dark:text-white">
+              <h1 className="text-2xl sm:text-3xl font-display font-bold text-ink">
                 {user.role === 'ADMIN' ? 'Admin' : 'Team'} Dashboard
               </h1>
               <p className="text-xs text-okami-muted mt-1">
@@ -94,7 +94,7 @@ export default function Admin() {
           </motion.div>
 
           {dashboardError && (
-            <div className="mb-4 p-4 rounded-xl border border-okami-danger/40 bg-red-50 dark:bg-red-900/20 text-sm text-okami-danger">
+            <div className="mb-4 p-4 rounded-xl border border-okami-danger/40 bg-danger-soft text-sm text-okami-danger">
               {dashboardError}
             </div>
           )}
@@ -144,7 +144,7 @@ export default function Admin() {
                         onClick={() => setFilter(key)}
                         className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border ${
                           filter === key
-                            ? 'border-okami-accent text-okami-accent bg-orange-50 dark:bg-orange-950/30'
+                            ? 'border-okami-accent text-okami-accent bg-accent-soft'
                             : 'border-okami-border text-okami-muted'
                         }`}
                       >
@@ -168,12 +168,12 @@ export default function Admin() {
                         <div className="flex flex-wrap gap-3 text-right">
                           <div>
                             {u.isClockedIn ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-okami-success">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-success-soft text-okami-success">
                                 <span className="w-2 h-2 rounded-full bg-okami-success animate-pulse" />
                                 {u.onBreak ? 'Break' : 'In'}
                               </span>
                             ) : (
-                              <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-okami-muted">
+                              <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-surface-2 text-okami-muted">
                                 Out
                               </span>
                             )}

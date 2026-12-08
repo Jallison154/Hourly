@@ -22,24 +22,18 @@ export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'ref' | 'ch
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary:
-    'bg-okami-accent text-white hover:bg-okami-accent-hover active:brightness-95 shadow-sm focus-visible:ring-okami-accent',
-  secondary:
-    'bg-gray-200 text-gray-800 hover:bg-gray-300 active:bg-gray-400 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 dark:active:bg-gray-500 focus-visible:ring-gray-400',
-  danger:
-    'bg-okami-danger text-white hover:brightness-110 active:brightness-95 shadow-sm focus-visible:ring-okami-danger',
-  success:
-    'bg-okami-success text-white hover:brightness-110 active:brightness-95 shadow-sm focus-visible:ring-okami-success',
-  ghost:
-    'bg-transparent text-okami-accent hover:bg-orange-50 active:bg-orange-100 dark:hover:bg-orange-950/40 dark:active:bg-orange-950/60 focus-visible:ring-okami-accent',
-  outline:
-    'bg-transparent text-gray-700 border border-okami-border hover:bg-okami-panel active:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700/50 dark:active:bg-gray-700 focus-visible:ring-gray-400',
+  primary: 'bg-accent text-on-accent hover:bg-accent-hover shadow-sm focus-visible:ring-accent/40',
+  secondary: 'bg-surface-2 text-ink hover:bg-surface-3 focus-visible:ring-line-strong',
+  danger: 'bg-danger text-on-danger hover:brightness-110 shadow-sm focus-visible:ring-danger/40',
+  success: 'bg-success text-on-success hover:brightness-110 shadow-sm focus-visible:ring-success/40',
+  ghost: 'bg-transparent text-accent-ink hover:bg-accent-soft focus-visible:ring-accent/30',
+  outline: 'bg-surface text-ink border border-line hover:bg-surface-2 focus-visible:ring-line-strong',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: 'min-h-[36px] px-3 py-1.5 text-sm rounded-lg gap-1.5',
-  md: 'min-h-[44px] px-4 py-2.5 text-sm sm:text-base rounded-xl gap-2',
-  lg: 'min-h-[52px] px-6 py-3.5 text-base sm:text-lg rounded-xl gap-2 font-semibold',
+  md: 'min-h-[44px] px-4 py-2.5 text-[15px] rounded-xl gap-2',
+  lg: 'min-h-[56px] px-6 py-3.5 text-base sm:text-lg rounded-2xl gap-2',
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -60,25 +54,18 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
 ) {
   const isDisabled = disabled || loading
   const base =
-    'inline-flex items-center justify-center font-semibold transition-colors select-none ' +
-    'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900 ' +
-    'disabled:opacity-60 disabled:cursor-not-allowed'
+    'inline-flex items-center justify-center font-semibold transition-[background-color,filter,color] select-none ' +
+    'focus:outline-none focus-visible:ring-4 ' +
+    'disabled:opacity-50 disabled:cursor-not-allowed'
 
   return (
     <motion.button
       ref={ref}
       type={type}
       disabled={isDisabled}
-      whileHover={isDisabled ? undefined : { scale: 1.02 }}
       whileTap={isDisabled ? undefined : { scale: 0.97 }}
       transition={{ duration: 0.1 }}
-      className={[
-        base,
-        VARIANT_CLASSES[variant],
-        SIZE_CLASSES[size],
-        fullWidth ? 'w-full' : '',
-        className,
-      ]
+      className={[base, VARIANT_CLASSES[variant], SIZE_CLASSES[size], fullWidth ? 'w-full' : '', className]
         .filter(Boolean)
         .join(' ')}
       {...rest}
@@ -91,7 +78,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       ) : (
         leftIcon && <span className="flex-shrink-0">{leftIcon}</span>
       )}
-      <span>{children}</span>
+      {children != null && <span>{children}</span>}
       {!loading && rightIcon && <span className="flex-shrink-0">{rightIcon}</span>}
     </motion.button>
   )

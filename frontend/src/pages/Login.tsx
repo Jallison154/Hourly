@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { motion } from 'framer-motion'
 import Button from '../components/Button'
+import AuthLayout from '../components/AuthLayout'
+import { Notice } from '../components/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -57,88 +58,71 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8">
-          <div className="flex flex-col items-center mb-6">
-            <img src="/logo.svg" alt="Hourly" className="w-16 h-16 mb-4" />
-            <h1 className="text-3xl font-bold text-center mb-2 text-gray-900 dark:text-white">
-              Hourly
-            </h1>
-          </div>
-          <p className="text-center text-gray-600 dark:text-gray-400 mb-8">
-            Sign in to your account
-          </p>
-
-          {sessionExpiredMessage && (
-            <div className="mb-4 p-3 bg-amber-100 dark:bg-amber-900 border border-amber-400 text-amber-800 dark:text-amber-200 rounded">
-              {sessionExpiredMessage}
-            </div>
-          )}
-          {error && (
-            <div className="mb-4 p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-200 rounded">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
-              loading={loading}
-            >
-              {loading ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-blue-600 hover:text-blue-700 font-semibold">
-              Sign up
-            </Link>
-          </p>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to keep tracking your hours."
+      footer={
+        <>
+          New to Hourly?{' '}
+          <Link to="/register" className="font-semibold text-accent-ink hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      {sessionExpiredMessage && (
+        <Notice tone="warning" className="mb-5">
+          {sessionExpiredMessage}
+        </Notice>
+      )}
+      {error && (
+        <Notice tone="danger" className="mb-5">
+          {error}
+        </Notice>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="email" className="field-label">
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="field"
+          />
         </div>
-      </motion.div>
-    </div>
+
+        <div>
+          <label htmlFor="password" className="field-label">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="field"
+          />
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          loading={loading}
+        >
+          {loading ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </form>
+    </AuthLayout>
   )
 }
-
-

@@ -412,13 +412,13 @@ export default function Timesheet() {
       >
         {loading ? (
           <div className="flex items-center justify-center h-64">
-            <div className="text-gray-600 dark:text-gray-400">Loading...</div>
+            <div className="text-ink-muted">Loading...</div>
           </div>
         ) : !timesheet ? (
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
-              <div className="text-red-600 dark:text-red-400 mb-2">Couldn’t load this timesheet</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
+              <div className="text-danger-ink mb-2">Couldn’t load this timesheet</div>
+              <div className="text-sm text-ink-muted">
                 Pull down to try again.
               </div>
             </div>
@@ -428,7 +428,7 @@ export default function Timesheet() {
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex-1">
             <div className="flex items-center justify-between mb-2">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+              <h1 className="text-2xl font-bold text-ink sm:text-3xl">
                 Timesheet
               </h1>
               {/* Hamburger Menu Button */}
@@ -437,7 +437,7 @@ export default function Timesheet() {
                   onClick={() => setShowMenu(!showMenu)}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-gray-200 text-gray-700 transition-colors hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-surface-3 text-ink transition-colors hover:bg-line-strong"
                   aria-label="Menu"
                 >
                   <Bars3Icon className="h-6 w-6" />
@@ -454,14 +454,14 @@ export default function Timesheet() {
                       initial={{ opacity: 0, scale: 0.95, y: -10 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                      className="absolute right-0 z-50 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white py-1 shadow-xl dark:border-gray-700 dark:bg-gray-800"
+                      className="absolute right-0 z-50 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface py-1 shadow-xl"
                     >
                       <button
                         onClick={() => {
                           handleCreateEntry()
                           setShowMenu(false)
                         }}
-                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-ink hover:bg-surface-2"
                       >
                         <PlusIcon className="h-5 w-5" />
                         <span>Add Entry</span>
@@ -471,7 +471,7 @@ export default function Timesheet() {
                           await handleCopyToClipboard()
                           setShowMenu(false)
                         }}
-                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-ink hover:bg-surface-2"
                       >
                         <ClipboardDocumentIcon className="h-5 w-5" />
                         <span>{copied ? 'Copied!' : 'Copy as Text'}</span>
@@ -481,7 +481,7 @@ export default function Timesheet() {
                           handleEmailTimesheet()
                           setShowMenu(false)
                         }}
-                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-ink hover:bg-surface-2"
                       >
                         <EnvelopeIcon className="h-5 w-5" />
                         <span>Email</span>
@@ -491,7 +491,7 @@ export default function Timesheet() {
                           await handleExportCsv()
                           setShowMenu(false)
                         }}
-                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-ink hover:bg-surface-2"
                       >
                         <ArrowDownTrayIcon className="h-5 w-5" />
                         <span>Export CSV</span>
@@ -503,7 +503,7 @@ export default function Timesheet() {
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-ink mb-1">
                   Pay Period
                 </label>
                 <select
@@ -514,7 +514,7 @@ export default function Timesheet() {
                       setSelectedPeriod({ start, end })
                     }
                   }}
-                  className="w-full max-w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white sm:w-auto sm:min-w-[16rem]"
+                  className="field sm:w-auto sm:min-w-[16rem]"
                 >
                   {payPeriods.map((period, index) => {
                     const startDate = new Date(period.start)
@@ -529,7 +529,7 @@ export default function Timesheet() {
                 </select>
               </div>
               <div>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
+                <p className="text-sm text-ink-muted">
                   Hourly Rate: {formatCurrency(timesheet.user.hourlyRate)}/hr
                 </p>
               </div>
@@ -544,21 +544,21 @@ export default function Timesheet() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: weekIndex * 0.1 }}
-              className="mb-6 rounded-lg bg-white p-4 shadow-lg dark:bg-gray-800 sm:p-6"
+              className="mb-6 rounded-lg bg-surface p-4 shadow-lg sm:p-6"
             >
               <div className="mb-4 flex items-start justify-between gap-3">
-                <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+                <h2 className="text-xl font-semibold text-ink">
                   Week {week.weekNumber}
                 </h2>
                 <div className="text-right">
-                  <div className="text-sm text-gray-600 dark:text-gray-400">Total Hours</div>
-                  <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                  <div className="text-sm text-ink-muted">Total Hours</div>
+                  <div className="text-2xl font-bold text-ink">
                     {formatHours(week.totalHours)}
                   </div>
                 </div>
               </div>
 
-              <div className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+              <div className="mb-4 text-sm text-ink-muted">
                 {formatDate(week.start, tz)} - {formatDate(week.end, tz)}
               </div>
 
@@ -575,27 +575,27 @@ export default function Timesheet() {
                   return (
                     <div
                       key={entry.id}
-                      className={`rounded-lg border border-gray-200 p-3 dark:border-gray-700 ${isOvertime ? 'bg-red-50 dark:bg-red-900/20' : 'bg-gray-50 dark:bg-gray-700/40'}`}
+                      className={`rounded-lg border border-line p-3 ${isOvertime ? 'bg-danger-soft' : 'bg-surface-2'}`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="font-semibold text-gray-900 dark:text-white">
+                          <div className="font-semibold text-ink">
                             {formatDateWithDay(entry.clockIn, tz)}
                           </div>
-                          <div className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
+                          <div className="mt-0.5 text-sm text-ink-muted">
                             {formatTime(entry.clockIn, tz)} – {entry.clockOut ? formatTime(entry.clockOut, tz) : 'Open'}
                           </div>
-                          <div className={`mt-1 text-sm font-semibold ${isOvertime ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>
+                          <div className={`mt-1 text-sm font-semibold ${isOvertime ? 'text-danger-ink' : 'text-ink'}`}>
                             {formatHours(entry.hours)} worked
-                            {breakLabel ? <span className="font-normal text-gray-500 dark:text-gray-400"> · {breakLabel}</span> : null}
+                            {breakLabel ? <span className="font-normal text-ink-muted"> · {breakLabel}</span> : null}
                             {entryPay != null ? (
-                              <span className={`font-semibold ${isOvertime ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                              <span className={`font-semibold ${isOvertime ? 'text-danger-ink' : 'text-success-ink'}`}>
                                 {' '}· {formatCurrency(entryPay)}
                               </span>
                             ) : null}
                           </div>
                           {isOvertime && overtimeHoursInEntry > 0 && (
-                            <div className="mt-0.5 text-xs text-red-500 dark:text-red-400">
+                            <div className="mt-0.5 text-xs text-danger-ink">
                               {formatHours(regularHoursInEntry)} regular + {formatHours(overtimeHoursInEntry)} overtime
                             </div>
                           )}
@@ -609,7 +609,7 @@ export default function Timesheet() {
                               clockOut: entry.clockOut,
                               notes: entry.notes || null
                             })}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-accent hover:bg-accent-soft"
                             aria-label="Edit entry"
                           >
                             <PencilIcon className="h-5 w-5" />
@@ -617,7 +617,7 @@ export default function Timesheet() {
                           <button
                             type="button"
                             onClick={() => handleDeleteEntry(entry.id)}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-danger-ink hover:bg-danger-soft"
                             aria-label="Delete entry"
                           >
                             <TrashIcon className="h-5 w-5" />
@@ -630,60 +630,60 @@ export default function Timesheet() {
               </div>
 
               <div className="mb-4 hidden overflow-x-auto md:block">
-                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                  <thead className="bg-gray-50 dark:bg-gray-700">
+                <table className="min-w-full divide-y divide-line">
+                  <thead className="bg-surface-2">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-ink-muted uppercase tracking-wider">
                         Date
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-ink-muted uppercase tracking-wider">
                         Clock In
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-ink-muted uppercase tracking-wider">
                         Clock Out
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-ink-muted uppercase tracking-wider">
                         Hours
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-ink-muted uppercase tracking-wider">
                         Breaks
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-ink-muted uppercase tracking-wider">
                         Daily Pay
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-ink-muted uppercase tracking-wider">
                         Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                  <tbody className="bg-surface divide-y divide-line">
                     {week.entries.map((entry) => {
                       const { regularHoursInEntry, overtimeHoursInEntry, isOvertime, entryPay } = shiftPay(entry)
                       
                       const rowClass = isOvertime 
-                        ? 'bg-red-50 dark:bg-red-900/20' 
+                        ? 'bg-danger-soft' 
                         : ''
                       
                       return (
                         <tr key={entry.id} className={rowClass}>
-                        <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                        <td className="px-4 py-3 whitespace-nowrap text-sm text-ink">
                           <div>{formatDateWithDay(entry.clockIn, tz)}</div>
                         </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                          <td className="px-4 py-3 whitespace-nowrap text-sm text-ink">
                             {formatTime(entry.clockIn, tz)}
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 dark:text-white">
+                          <td className="px-4 py-3 whitespace-nowrap text-sm text-ink">
                             {entry.clockOut ? formatTime(entry.clockOut, tz) : '-'}
                           </td>
-                          <td className={`px-4 py-3 whitespace-nowrap text-sm font-semibold ${isOvertime ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>
+                          <td className={`px-4 py-3 whitespace-nowrap text-sm font-semibold ${isOvertime ? 'text-danger-ink' : 'text-ink'}`}>
                             {formatHours(entry.hours)}
                             {isOvertime && overtimeHoursInEntry > 0 && (
-                              <span className="text-xs ml-1 text-red-500 dark:text-red-400">
+                              <span className="text-xs ml-1 text-danger-ink">
                                 ({formatHours(regularHoursInEntry)} reg + {formatHours(overtimeHoursInEntry)} OT)
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                          <td className="px-4 py-3 whitespace-nowrap text-sm text-ink-muted">
                             {entry.breaks.length > 0 ? (
                               <div>
                                 {entry.breaks.map((b) => (
@@ -696,7 +696,7 @@ export default function Timesheet() {
                               '-'
                             )}
                           </td>
-                          <td className={`px-4 py-3 whitespace-nowrap text-sm font-semibold ${isOvertime ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                          <td className={`px-4 py-3 whitespace-nowrap text-sm font-semibold ${isOvertime ? 'text-danger-ink' : 'text-success-ink'}`}>
                             {entryPay != null ? formatCurrency(entryPay) : '-'}
                           </td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm">
@@ -710,7 +710,7 @@ export default function Timesheet() {
                               })}
                               whileTap={{ scale: 0.97, opacity: 0.8 }}
                               transition={{ duration: 0.1 }}
-                              className="p-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                              className="p-1.5 text-accent hover:text-accent-hover hover:bg-accent-soft rounded transition-colors"
                               title="Edit entry"
                             >
                               <PencilIcon className="h-5 w-5" />
@@ -719,7 +719,7 @@ export default function Timesheet() {
                               onClick={() => handleDeleteEntry(entry.id)}
                               whileTap={{ scale: 0.97, opacity: 0.8 }}
                               transition={{ duration: 0.1 }}
-                              className="p-1.5 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                              className="p-1.5 text-danger-ink hover:text-danger hover:bg-danger-soft rounded transition-colors"
                               title="Delete entry"
                             >
                               <TrashIcon className="h-5 w-5" />
@@ -734,7 +734,7 @@ export default function Timesheet() {
               </div>
 
               {/* Week Pay Summary */}
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+              <div className="bg-surface-2 rounded-lg p-4">
                 {(() => {
                   // Use backend-calculated values from week.pay
                   const weekPay = week.pay
@@ -748,18 +748,18 @@ export default function Timesheet() {
                   return (
                     <>
                       <div className="mb-3">
-                        <div className="text-xs text-gray-500 dark:text-gray-400 mb-2">Hours Breakdown</div>
+                        <div className="text-xs text-ink-muted mb-2">Hours Breakdown</div>
                         <div className="flex gap-4 text-sm">
                           <div>
-                            <span className="text-gray-600 dark:text-gray-400">Regular: </span>
-                            <span className="font-semibold text-gray-900 dark:text-white">
+                            <span className="text-ink-muted">Regular: </span>
+                            <span className="font-semibold text-ink">
                               {formatHours(totalRegularHours)}
                             </span>
                           </div>
                           {totalOvertimeHours > 0 && (
                             <div>
-                              <span className="text-orange-600 dark:text-orange-400">Overtime: </span>
-                              <span className="font-semibold text-orange-600 dark:text-orange-400">
+                              <span className="text-accent">Overtime: </span>
+                              <span className="font-semibold text-accent">
                                 {formatHours(totalOvertimeHours)} (1.5x)
                               </span>
                             </div>
@@ -768,28 +768,28 @@ export default function Timesheet() {
                       </div>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                         <div>
-                          <div className="text-gray-600 dark:text-gray-400">Regular Pay</div>
-                          <div className="font-semibold text-gray-900 dark:text-white">
+                          <div className="text-ink-muted">Regular Pay</div>
+                          <div className="font-semibold text-ink">
                             {formatCurrency(totalRegularPay)}
                           </div>
                         </div>
                         {totalOvertimePay > 0 && (
-                          <div className="border-l-4 border-orange-500 pl-3">
-                            <div className="text-orange-600 dark:text-orange-400 font-medium">Overtime Pay</div>
-                            <div className="font-semibold text-orange-600 dark:text-orange-400">
+                          <div className="border-l-4 border-accent pl-3">
+                            <div className="text-accent font-medium">Overtime Pay</div>
+                            <div className="font-semibold text-accent">
                               {formatCurrency(totalOvertimePay)}
                             </div>
                           </div>
                         )}
                         <div>
-                          <div className="text-gray-600 dark:text-gray-400">Gross Pay</div>
-                          <div className="font-semibold text-gray-900 dark:text-white">
+                          <div className="text-ink-muted">Gross Pay</div>
+                          <div className="font-semibold text-ink">
                             {formatCurrency(totalGrossPay)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-gray-600 dark:text-gray-400">Net Pay</div>
-                          <div className="font-semibold text-blue-600 dark:text-blue-400">
+                          <div className="text-ink-muted">Net Pay</div>
+                          <div className="font-semibold text-accent">
                             {formatCurrency(totalNetPay)}
                           </div>
                         </div>
@@ -807,42 +807,42 @@ export default function Timesheet() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: timesheet.weeks.length * 0.1 }}
-            className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6"
+            className="bg-surface rounded-lg shadow-lg p-6 mb-6"
           >
             <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
+              <h2 className="text-xl font-bold text-ink sm:text-2xl">
                 Pay Summary
               </h2>
               {calculation.payPeriod && (
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-ink-muted">
                   {formatDate(calculation.payPeriod.start, tz)} – {formatDate(calculation.payPeriod.end, tz)}
                 </div>
               )}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
               <div>
-                <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">Regular Hours</div>
-                <div className="text-xl font-bold text-gray-900 dark:text-white">
+                <div className="text-sm text-ink-muted mb-1">Regular Hours</div>
+                <div className="text-xl font-bold text-ink">
                   {formatHours(calculation.regularHours)}
                 </div>
               </div>
               {calculation.overtimeHours > 0 && (
                 <div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">Overtime Hours</div>
-                  <div className="text-xl font-bold text-gray-900 dark:text-white">
+                  <div className="text-sm text-ink-muted mb-1">Overtime Hours</div>
+                  <div className="text-xl font-bold text-ink">
                     {formatHours(calculation.overtimeHours)}
                   </div>
                 </div>
               )}
               <div>
-                <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">Gross Pay</div>
-                <div className="text-xl font-bold text-gray-900 dark:text-white">
+                <div className="text-sm text-ink-muted mb-1">Gross Pay</div>
+                <div className="text-xl font-bold text-ink">
                   {formatCurrency(calculation.grossPay)}
                 </div>
               </div>
               <div>
-                <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">Net Pay</div>
-                <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                <div className="text-sm text-ink-muted mb-1">Net Pay</div>
+                <div className="text-2xl font-bold text-accent">
                   {formatCurrency(calculation.netPay)}
                 </div>
               </div>
@@ -850,33 +850,33 @@ export default function Timesheet() {
 
             {/* Tax Breakdown */}
             <div className="border-t pt-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
+              <h3 className="text-lg font-semibold text-ink mb-3">
                 Tax Breakdown
               </h3>
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Federal Tax</span>
-                  <span className="text-gray-900 dark:text-white">
+                  <span className="text-ink-muted">Federal Tax</span>
+                  <span className="text-ink">
                     {formatCurrency(calculation.federalTax)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">
+                  <span className="text-ink-muted">
                     Montana state tax
                   </span>
-                  <span className="text-gray-900 dark:text-white">
+                  <span className="text-ink">
                     {formatCurrency(calculation.stateTax)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">FICA (Social Security + Medicare)</span>
-                  <span className="text-gray-900 dark:text-white">
+                  <span className="text-ink-muted">FICA (Social Security + Medicare)</span>
+                  <span className="text-ink">
                     {formatCurrency(calculation.fica)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t pt-2 font-bold">
-                  <span className="text-gray-900 dark:text-white">Total Taxes</span>
-                  <span className="text-gray-900 dark:text-white">
+                  <span className="text-ink">Total Taxes</span>
+                  <span className="text-ink">
                     {formatCurrency(
                       calculation.federalTax + calculation.stateTax + calculation.fica
                     )}
@@ -1027,7 +1027,7 @@ function EditEntryForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-200 rounded">
+        <div className="p-3 bg-danger-soft border border-danger/50 text-danger-ink rounded">
           {error}
         </div>
       )}
@@ -1044,9 +1044,9 @@ function EditEntryForm({
           id="hasClockOut"
           checked={hasClockOut}
           onChange={(e) => setHasClockOut(e.target.checked)}
-          className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+          className="h-5 w-5 rounded accent-[rgb(var(--c-accent))]"
         />
-        <label htmlFor="hasClockOut" className="text-sm text-gray-700 dark:text-gray-300">
+        <label htmlFor="hasClockOut" className="text-sm text-ink">
           Has clock out time
         </label>
       </div>
@@ -1063,7 +1063,7 @@ function EditEntryForm({
       {entry.id !== 'new' && (
         <div className="border-t pt-4">
           <div className="flex justify-between items-center mb-3">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label className="block text-sm font-medium text-ink">
               Breaks
             </label>
             <motion.button
@@ -1078,7 +1078,7 @@ function EditEntryForm({
               }}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
+              className="px-3 py-1 bg-success hover:bg-success/90 text-on-success text-sm rounded-lg transition-colors"
             >
               + Add Break
             </motion.button>
@@ -1089,19 +1089,19 @@ function EditEntryForm({
               {breaks.map((b) => (
                 <div
                   key={b.id}
-                  className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 flex justify-between items-center"
+                  className="bg-surface-2 rounded-lg p-3 flex justify-between items-center"
                 >
                   <div className="flex-1">
-                    <div className="font-semibold text-gray-900 dark:text-white capitalize text-sm">
+                    <div className="font-semibold text-ink capitalize text-sm">
                       {b.breakType}
                     </div>
-                    <div className="text-xs text-gray-600 dark:text-gray-400">
+                    <div className="text-xs text-ink-muted">
                       {formatTime(b.startTime, timeZone)}
                       {b.endTime && ` - ${formatTime(b.endTime, timeZone)}`}
                       {b.duration !== null && b.duration !== undefined && ` (${b.duration}m)`}
                     </div>
                     {b.notes && (
-                      <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{b.notes}</div>
+                      <div className="text-xs text-ink-muted mt-1">{b.notes}</div>
                     )}
                   </div>
                   <button
@@ -1119,7 +1119,7 @@ function EditEntryForm({
                       }
                     }}
                     disabled={loadingBreaks}
-                    className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded transition-colors disabled:opacity-50"
+                    className="px-2 py-1 bg-danger hover:bg-danger/90 text-on-danger text-xs rounded transition-colors disabled:opacity-50"
                   >
                     Delete
                   </button>
@@ -1134,16 +1134,16 @@ function EditEntryForm({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 space-y-3"
+                className="bg-surface-2 rounded-lg p-4 space-y-3"
               >
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-ink mb-1">
                     Break Type
                   </label>
                   <select
                     value={newBreak.breakType}
                     onChange={(e) => setNewBreak({ ...newBreak, breakType: e.target.value as 'lunch' | 'rest' | 'other' })}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white text-sm"
+                    className="field text-sm"
                   >
                     <option value="lunch">Lunch</option>
                     <option value="rest">Rest Break</option>
@@ -1153,7 +1153,7 @@ function EditEntryForm({
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label className="block text-xs font-medium text-ink mb-1">
                       Start Time
                     </label>
                     <TimePicker
@@ -1163,7 +1163,7 @@ function EditEntryForm({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    <label className="block text-xs font-medium text-ink mb-1">
                       Duration (min)
                     </label>
                     <input
@@ -1179,23 +1179,23 @@ function EditEntryForm({
                           duration: Number.parseInt(e.target.value, 10) || 0,
                         })
                       }
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white text-sm"
+                      className="field text-sm"
                     />
-                    <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                    <p className="mt-1 text-[11px] text-ink-muted">
                       90 = 1h 30m
                     </p>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-ink mb-1">
                     Notes (optional)
                   </label>
                   <input
                     type="text"
                     value={newBreak.notes}
                     onChange={(e) => setNewBreak({ ...newBreak, notes: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white text-sm"
+                    className="field text-sm"
                     placeholder="Break notes..."
                   />
                 </div>
@@ -1260,7 +1260,7 @@ function EditEntryForm({
                     disabled={loadingBreaks}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors disabled:opacity-50"
+                    className="flex-1 px-3 py-2 bg-accent hover:bg-accent-hover text-on-accent text-sm rounded-lg transition-colors disabled:opacity-50"
                   >
                     Add Break
                   </motion.button>
@@ -1272,7 +1272,7 @@ function EditEntryForm({
                     }}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm rounded-lg transition-colors"
+                    className="px-3 py-2 bg-surface-3 hover:bg-line-strong text-ink text-sm rounded-lg transition-colors"
                   >
                     Cancel
                   </motion.button>
@@ -1284,14 +1284,14 @@ function EditEntryForm({
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <label className="block text-sm font-medium text-ink mb-2">
           Notes (optional)
         </label>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+          className="field"
           placeholder="Add any notes about this entry..."
         />
       </div>
@@ -1300,14 +1300,14 @@ function EditEntryForm({
         <button
           type="button"
           onClick={onCancel}
-          className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          className="flex-1 px-4 py-2 border border-line rounded-lg text-ink hover:bg-surface-2 transition-colors"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 px-4 py-2 bg-accent hover:bg-accent-hover text-on-accent rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? 'Saving...' : isCreating ? 'Create Entry' : 'Save Changes'}
         </button>

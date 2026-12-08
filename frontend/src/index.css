@@ -2,18 +2,171 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design tokens. Colors are "R G B" channels so Tailwind opacity modifiers work
+ * (bg-surface/80). Every token flips in dark mode, so components use one class
+ * (bg-surface, text-ink) instead of light/dark pairs.
+ */
+:root {
+  --c-canvas: 246 244 241;
+  --c-surface: 255 255 255;
+  --c-surface-2: 242 239 234;
+  --c-surface-3: 233 229 223;
+  --c-line: 230 225 218;
+  --c-line-strong: 210 203 193;
+  --c-ink: 28 24 20;
+  --c-ink-muted: 95 89 83;
+  --c-ink-subtle: 138 131 123;
+  --c-brand: 224 122 47;
+  --c-accent: 189 88 25;
+  --c-accent-hover: 166 76 20;
+  --c-on-accent: 255 255 255;
+  --c-accent-soft: 251 234 220;
+  --c-accent-ink: 154 69 18;
+  --c-success: 27 125 82;
+  --c-on-success: 255 255 255;
+  --c-success-soft: 226 244 234;
+  --c-success-ink: 22 106 69;
+  --c-warning: 183 134 11;
+  --c-on-warning: 26 16 8;
+  --c-warning-soft: 251 241 214;
+  --c-warning-ink: 125 91 6;
+  --c-danger: 194 59 49;
+  --c-on-danger: 255 255 255;
+  --c-danger-soft: 251 229 227;
+  --c-danger-ink: 156 42 34;
+  --c-info: 61 111 182;
+  --c-info-soft: 229 237 248;
+  --c-info-ink: 43 85 145;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgba(28, 24, 20, 0.04), 0 8px 24px rgba(28, 24, 20, 0.06);
+  --shadow-pop: 0 12px 40px rgba(28, 24, 20, 0.16);
+
+  /* Legacy Okami aliases, kept so older markup keeps working */
+  --okami-bg: rgb(var(--c-canvas));
+  --okami-panel: rgb(var(--c-surface));
+  --okami-border: rgb(var(--c-line));
+  --okami-accent: rgb(var(--c-accent));
+  --okami-accent-hover: rgb(var(--c-accent-hover));
+  --okami-muted: rgb(var(--c-ink-muted));
+  --okami-success: rgb(var(--c-success));
+  --okami-warning: rgb(var(--c-warning));
+  --okami-danger: rgb(var(--c-danger));
+  --okami-radius: var(--radius-card);
+  --okami-shadow: var(--shadow-card);
+
+  /* Shared clearance for the fixed bottom nav (raised Clock + dock + safe area) */
+  --nav-clearance: calc(7.25rem + env(safe-area-inset-bottom, 0px));
+
+  font-family: "DM Sans", system-ui, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: light dark;
+  color: rgb(var(--c-ink));
+  background-color: rgb(var(--c-canvas));
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-canvas: 18 16 16;
+    --c-surface: 28 25 23;
+    --c-surface-2: 36 33 30;
+    --c-surface-3: 47 43 40;
+    --c-line: 47 42 38;
+    --c-line-strong: 66 59 53;
+    --c-ink: 245 241 235;
+    --c-ink-muted: 179 173 165;
+    --c-ink-subtle: 133 127 120;
+    --c-brand: 240 138 58;
+    --c-accent: 240 138 58;
+    --c-accent-hover: 255 157 82;
+    --c-on-accent: 26 16 8;
+    --c-accent-soft: 58 36 22;
+    --c-accent-ink: 246 168 104;
+    --c-success: 61 184 127;
+    --c-on-success: 13 26 18;
+    --c-success-soft: 21 48 31;
+    --c-success-ink: 127 217 169;
+    --c-warning: 224 176 48;
+    --c-on-warning: 26 16 8;
+    --c-warning-soft: 51 40 14;
+    --c-warning-ink: 240 205 106;
+    --c-danger: 239 93 82;
+    --c-on-danger: 26 8 6;
+    --c-danger-soft: 58 23 20;
+    --c-danger-ink: 245 154 147;
+    --c-info: 122 167 230;
+    --c-info-soft: 23 36 58;
+    --c-info-ink: 169 198 239;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
+    --shadow-pop: 0 16px 48px rgba(0, 0, 0, 0.55);
+  }
+}
+
+@media (min-width: 640px) {
+  :root {
+    --nav-clearance: calc(8rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: rgb(var(--c-canvas));
+  overflow-x: hidden;
+}
+
+/* Numbers that change in place (timers, totals) shouldn't jiggle */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* Form controls share one look; use with <input>, <select>, <textarea> */
+  .field {
+    @apply block w-full min-h-[44px] rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-ink
+      placeholder:text-ink-subtle transition-colors
+      focus:border-accent focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent/15
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+  .field-hint {
+    @apply mt-1.5 text-xs text-ink-muted;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-wider text-ink-subtle;
+  }
+}
+
+/* iOS zooms the page when a focused field is under 16px, which shoves dialogs off screen. */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Native date/time inputs on WebKit/iOS render their value via pseudo-elements
-   that ignore text-align and don't naturally fill the parent's height. Force
-   them to fill the field and center the text both horizontally and vertically. */
+   that ignore text-align and don't fill the field. Center them. */
 .time-picker-input {
-  /* Reset Safari/iOS default vertical alignment + remove odd internal padding */
   -webkit-appearance: none;
   appearance: none;
   padding-top: 0;
   padding-bottom: 0;
   line-height: 1;
 }
-
 .time-picker-input::-webkit-date-and-time-value {
   text-align: center;
   width: 100%;
@@ -25,7 +178,6 @@
   align-items: center;
   justify-content: center;
 }
-
 .time-picker-input::-webkit-datetime-edit {
   width: 100%;
   height: 100%;
@@ -37,84 +189,12 @@
   align-items: center;
   justify-content: center;
 }
-
 .time-picker-input::-webkit-datetime-edit-fields-wrapper {
   width: 100%;
   height: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-:root {
-  /* Okami Designs–inspired tokens (light) */
-  --okami-bg: #f4f2ef;
-  --okami-panel: #ffffff;
-  --okami-border: #e4e0d8;
-  --okami-accent: #e07a2f;
-  --okami-accent-hover: #c96620;
-  --okami-muted: #6b6560;
-  --okami-success: #2f9e6b;
-  --okami-warning: #d4a017;
-  --okami-danger: #c9443a;
-  --okami-radius: 1rem;
-  --okami-shadow: 0 8px 24px rgba(28, 24, 20, 0.08);
-
-  /* Shared clearance for fixed AppBottomNav (raised Clock + dock + safe area) */
-  --nav-clearance: calc(7.25rem + env(safe-area-inset-bottom, 0px));
-
-  font-family: "DM Sans", system-ui, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color-scheme: light dark;
-  color: #1c1814;
-  background-color: var(--okami-bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-@media (min-width: 640px) {
-  :root {
-    /* Floating dock sits slightly above the bottom edge */
-    --nav-clearance: calc(8rem + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --okami-bg: #141210;
-    --okami-panel: #1e1b18;
-    --okami-border: #2e2a26;
-    --okami-accent: #f08a3a;
-    --okami-accent-hover: #ff9a4a;
-    --okami-muted: #a39e97;
-    --okami-success: #3db87f;
-    --okami-warning: #e0b030;
-    --okami-danger: #e0554a;
-    --okami-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    color: #f5f1eb;
-    background-color: var(--okami-bg);
-  }
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-  min-height: 100dvh;
-  background-color: var(--okami-bg);
-  overflow-x: hidden;
-}
-
-/* iOS zooms the page when a focused field is under 16px, which shoves dialogs off screen. */
-@media (max-width: 640px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
 }
 
 /* Apply to authenticated page roots so the dock never covers controls */
@@ -129,5 +209,10 @@ body {
   }
 }
 
-
-
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

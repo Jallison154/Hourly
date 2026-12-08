@@ -122,7 +122,7 @@ export default function Schedule() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-600 dark:text-gray-400">Loading...</div>
+        <div className="text-ink-muted">Loading...</div>
       </div>
     )
   }
@@ -135,10 +135,10 @@ export default function Schedule() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-3xl font-bold text-ink">
             Weekly Schedule
           </h1>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
+          <p className="mt-2 text-ink-muted">
             Set your estimated hours for each day of the week to help plan your work schedule.
           </p>
         </motion.div>
@@ -147,12 +147,12 @@ export default function Schedule() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6"
+          className="bg-surface rounded-lg shadow-lg p-6"
         >
           <div className="space-y-4">
             {(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const).map((day) => (
-              <div key={day} className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-0">
-                <label className="flex-1 text-base font-medium text-gray-700 dark:text-gray-300 capitalize">
+              <div key={day} className="flex items-center justify-between py-3 border-b border-line last:border-0">
+                <label className="flex-1 text-base font-medium text-ink capitalize">
                   {day}
                 </label>
                 <div className="flex items-center space-x-3">
@@ -168,38 +168,38 @@ export default function Schedule() {
                       setScheduleDisplay({ ...scheduleDisplay, [day]: formatted })
                       setSchedule({ ...schedule, [day]: decimal })
                     }}
-                    className="w-28 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-lg"
+                    className="field !w-28 text-center text-lg"
                   />
-                  <span className="text-sm text-gray-600 dark:text-gray-400 w-10">hours</span>
+                  <span className="text-sm text-ink-muted w-10">hours</span>
                 </div>
               </div>
             ))}
             
-            <div className="pt-6 mt-6 border-t border-gray-200 dark:border-gray-700">
+            <div className="pt-6 mt-6 border-t border-line">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                <div className="bg-accent-soft rounded-lg p-4">
+                  <div className="text-sm font-medium text-ink-muted mb-1">
                     Total Weekly Hours
                   </div>
-                  <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                  <div className="text-2xl font-bold text-accent">
                     {getTotalWeeklyHoursDisplay()}
                   </div>
                 </div>
                 {user?.hourlyRate && getTotalWeeklyHours() > 0 && (
                   <>
-                    <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
-                      <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    <div className="bg-success-soft rounded-lg p-4">
+                      <div className="text-sm font-medium text-ink-muted mb-1">
                         Estimated Weekly Pay
                       </div>
-                      <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+                      <div className="text-2xl font-bold text-success-ink">
                         {formatCurrency(getTotalWeeklyHours() * user.hourlyRate)}
                       </div>
                     </div>
-                    <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-4">
-                      <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    <div className="bg-info-soft rounded-lg p-4">
+                      <div className="text-sm font-medium text-ink-muted mb-1">
                         Estimated Monthly Pay
                       </div>
-                      <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                      <div className="text-2xl font-bold text-info-ink">
                         {formatCurrency(getTotalWeeklyHours() * 4.33 * user.hourlyRate)}
                       </div>
                     </div>

@@ -125,34 +125,33 @@ export default function Import() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8">
+        <h1 className="text-3xl font-bold text-ink mb-8">
           Import from Hours Keeper
         </h1>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="bg-surface rounded-lg shadow-lg p-6 mb-6">
+          <h2 className="text-xl font-semibold text-ink mb-4">
             Upload Export File
           </h2>
           
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Select CSV File from Hours Keeper
               </label>
               <input
                 type="file"
                 accept=".csv,.txt"
                 onChange={handleFileSelect}
-                className="block w-full text-sm text-gray-500 dark:text-gray-400
+                className="block w-full text-sm text-ink-muted
                   file:mr-4 file:py-2 file:px-4
                   file:rounded-lg file:border-0
                   file:text-sm file:font-semibold
-                  file:bg-blue-50 file:text-blue-700
-                  hover:file:bg-blue-100
-                  dark:file:bg-gray-700 dark:file:text-gray-300"
+                  file:bg-accent-soft file:text-accent-ink
+                  hover:file:brightness-95"
               />
               {file && (
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                <p className="mt-2 text-sm text-ink-muted">
                   Selected: {file.name}
                 </p>
               )}
@@ -160,31 +159,31 @@ export default function Import() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Start Date (optional)
                 </label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   End Date (optional)
                 </label>
                 <input
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                 />
               </div>
             </div>
 
-            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-              <div className="text-sm text-blue-800 dark:text-blue-300">
+            <div className="bg-accent-soft border border-accent/30 rounded-lg p-4">
+              <div className="text-sm text-accent-ink">
                 <p className="mb-2">
                   <strong>Note:</strong> The import will:
                 </p>
@@ -199,17 +198,17 @@ export default function Import() {
             </div>
 
             {error && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                <p className="text-sm text-red-800 dark:text-red-300">{error}</p>
+              <div className="bg-danger-soft border border-danger/30 rounded-lg p-4">
+                <p className="text-sm text-danger-ink">{error}</p>
               </div>
             )}
 
             {result && (
-              <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                <p className="text-sm text-green-800 dark:text-green-300 font-semibold mb-2">
+              <div className="bg-success-soft border border-success/30 rounded-lg p-4">
+                <p className="text-sm text-success-ink font-semibold mb-2">
                   Import Complete!
                 </p>
-                <ul className="text-sm text-green-700 dark:text-green-400 space-y-1">
+                <ul className="text-sm text-success-ink space-y-1">
                   {result.parsed != null && <li>Rows in file: {result.parsed}</li>}
                   <li>✓ Imported: {result.imported} entries</li>
                   <li>⊘ Skipped (duplicates): {result.skipped} entries</li>
@@ -246,49 +245,49 @@ export default function Import() {
         </div>
 
         {/* Clear Imported Data Section */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="bg-surface rounded-lg shadow-lg p-6 mb-6">
+          <h2 className="text-xl font-semibold text-ink mb-4">
             Clear Imported Data
           </h2>
           <div className="space-y-4">
-            <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-              <p className="text-sm text-yellow-800 dark:text-yellow-300">
+            <div className="bg-warning-soft border border-warning/30 rounded-lg p-4">
+              <p className="text-sm text-warning-ink">
                 <strong>Warning:</strong> This will permanently delete all time entries within the selected date range. This action cannot be undone.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Start Date
                 </label>
                 <input
                   type="date"
                   value={clearStartDate}
                   onChange={(e) => setClearStartDate(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                  className="field focus:border-danger focus:ring-danger/15"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   End Date
                 </label>
                 <input
                   type="date"
                   value={clearEndDate}
                   onChange={(e) => setClearEndDate(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                  className="field focus:border-danger focus:ring-danger/15"
                 />
               </div>
             </div>
 
             {clearResult && (
-              <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                <p className="text-sm text-green-800 dark:text-green-300 font-semibold">
+              <div className="bg-success-soft border border-success/30 rounded-lg p-4">
+                <p className="text-sm text-success-ink font-semibold">
                   Successfully deleted {clearResult.deletedCount} time entries
                 </p>
                 {clearResult.skippedLocked != null && clearResult.skippedLocked > 0 && (
-                  <p className="text-sm text-green-700 dark:text-green-400 mt-1">
+                  <p className="text-sm text-success-ink mt-1">
                     Kept {clearResult.skippedLocked} in submitted, approved or locked pay periods.
                   </p>
                 )}
@@ -310,11 +309,11 @@ export default function Import() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="bg-surface rounded-lg shadow-lg p-6">
+          <h2 className="text-xl font-semibold text-ink mb-4">
             Supported Formats
           </h2>
-          <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+          <div className="space-y-2 text-sm text-ink-muted">
             <p>The import supports CSV files from Hours Keeper with columns such as:</p>
             <ul className="list-disc list-inside space-y-1 ml-4">
               <li>Date, Start Time, End Time, Duration, Notes</li>

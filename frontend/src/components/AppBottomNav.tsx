@@ -52,9 +52,9 @@ export default function AppBottomNav() {
         <div className="relative overflow-visible">
           <div
             className="
-              nav-dock-surface absolute inset-0 border border-okami-border/70 bg-okami-panel/25 shadow-panel backdrop-blur-xl
+              nav-dock-surface absolute inset-0 border border-line/80 bg-surface/80 shadow-pop backdrop-blur-xl
               max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0
-              sm:rounded-2xl dark:bg-gray-900/25
+              sm:rounded-2xl
             "
             style={{
               WebkitMaskImage:
@@ -84,9 +84,7 @@ export default function AppBottomNav() {
                       onClick={(e) => handleNavClick(item, e)}
                       className="
                         group flex w-full flex-col items-center justify-end rounded-xl
-                        outline-none focus-visible:ring-2 focus-visible:ring-okami-accent
-                        focus-visible:ring-offset-2 focus-visible:ring-offset-okami-panel
-                        dark:focus-visible:ring-offset-gray-900
+                        outline-none focus-visible:ring-4 focus-visible:ring-accent/30
                       "
                     >
                       <motion.div
@@ -105,7 +103,7 @@ export default function AppBottomNav() {
                                     '0 8px 20px rgba(224, 122, 47, 0.32)',
                                   ],
                                 }
-                              : { boxShadow: '0 8px 22px rgba(28, 24, 20, 0.2)' }
+                              : { boxShadow: '0 8px 22px rgba(28, 24, 20, 0.22)' }
                           }
                           transition={
                             isClockedIn
@@ -114,14 +112,14 @@ export default function AppBottomNav() {
                           }
                           className={`
                             relative -mt-7 flex size-[68px] items-center justify-center rounded-full
-                            bg-okami-accent text-white transition-colors
-                            group-hover:bg-okami-accent-hover
+                            bg-brand text-white transition-[filter]
+                            group-hover:brightness-105
                             sm:-mt-8 sm:size-[76px]
                             ${
                               isClockedIn
                                 ? onBreak
-                                  ? 'ring-[3px] ring-okami-warning/90 ring-offset-2 ring-offset-okami-panel dark:ring-offset-gray-900'
-                                  : 'ring-[3px] ring-okami-success/80 ring-offset-2 ring-offset-okami-panel dark:ring-offset-gray-900'
+                                  ? 'ring-[3px] ring-warning ring-offset-[3px] ring-offset-surface'
+                                  : 'ring-[3px] ring-success ring-offset-[3px] ring-offset-surface'
                                 : ''
                             }
                           `}
@@ -131,8 +129,8 @@ export default function AppBottomNav() {
                             <span
                               className={`
                                 absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full
-                                ring-2 ring-white dark:ring-gray-900
-                                ${onBreak ? 'bg-okami-warning' : 'bg-okami-success animate-pulse'}
+                                ring-2 ring-surface
+                                ${onBreak ? 'bg-warning' : 'bg-success animate-pulse'}
                               `}
                               aria-hidden
                             />
@@ -143,8 +141,8 @@ export default function AppBottomNav() {
                             mt-0.5 text-[10px] leading-none sm:text-[11px]
                             ${
                               active
-                                ? 'font-semibold text-okami-accent'
-                                : 'font-medium text-gray-500 dark:text-gray-400'
+                                ? 'font-semibold text-accent-ink'
+                                : 'font-medium text-ink-muted'
                             }
                           `}
                         >
@@ -168,20 +166,19 @@ export default function AppBottomNav() {
                       group flex h-full min-h-[48px] w-full cursor-pointer flex-col items-center
                       justify-center gap-0.5 rounded-xl px-0.5 outline-none transition-colors
                       sm:min-h-[56px]
-                      focus-visible:ring-2 focus-visible:ring-okami-accent
-                      focus-visible:ring-offset-2 focus-visible:ring-offset-okami-panel
-                      dark:focus-visible:ring-offset-gray-900
+                      focus-visible:ring-4 focus-visible:ring-accent/30
+
                       ${
                         active
-                          ? 'bg-orange-50/80 text-okami-accent dark:bg-orange-950/35'
-                          : 'text-gray-500 hover:bg-black/[0.04] hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.06] dark:hover:text-gray-200'
+                          ? 'bg-accent-soft text-accent-ink'
+                          : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
                       }
                     `}
                   >
                     {active && (
                       <motion.div
                         layoutId="activeTab"
-                        className="absolute left-2 right-2 top-0 h-0.5 rounded-b-full bg-okami-accent sm:left-3 sm:right-3"
+                        className="absolute left-2 right-2 top-0 h-0.5 rounded-b-full bg-brand sm:left-3 sm:right-3"
                         initial={false}
                         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                       />
@@ -194,14 +191,14 @@ export default function AppBottomNav() {
                     >
                       <Icon
                         className={`h-6 w-6 shrink-0 sm:h-[22px] sm:w-[22px] ${
-                          active ? 'text-okami-accent' : ''
+                          active ? 'text-accent-ink' : ''
                         }`}
                         aria-hidden
                       />
                       <span
                         className={`
                           max-w-full truncate text-[10px] leading-tight tracking-tight sm:text-[11px]
-                          ${active ? 'font-semibold text-okami-accent' : 'font-medium'}
+                          ${active ? 'font-semibold text-accent-ink' : 'font-medium'}
                         `}
                       >
                         {item.label}

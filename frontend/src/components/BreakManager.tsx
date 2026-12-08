@@ -62,13 +62,13 @@ export default function BreakManager({ entry, onUpdate }: BreakManagerProps) {
   return (
     <div className="mt-4">
       <div className="flex justify-between items-center mb-2">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Breaks</h3>
+        <h3 className="text-lg font-semibold text-ink">Breaks</h3>
         {!entry.clockOut && (
           <motion.button
             onClick={() => setShowAddBreak(!showAddBreak)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors"
+            className="px-3 py-1 bg-success hover:bg-success/90 text-on-success text-sm rounded-lg transition-colors"
           >
             + Add Break
           </motion.button>
@@ -80,25 +80,25 @@ export default function BreakManager({ entry, onUpdate }: BreakManagerProps) {
           {entry.breaks.map((b) => (
             <div
               key={b.id}
-              className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 flex justify-between items-center"
+              className="bg-surface-2 rounded-lg p-3 flex justify-between items-center"
             >
               <div>
-                <div className="font-semibold text-gray-900 dark:text-white capitalize">
+                <div className="font-semibold text-ink capitalize">
                   {b.breakType}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="text-sm text-ink-muted">
                   {formatTime(b.startTime)}
                   {b.endTime && ` - ${formatTime(b.endTime)}`}
                   {b.duration && ` (${b.duration}m)`}
                 </div>
                 {b.notes && (
-                  <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">{b.notes}</div>
+                  <div className="text-xs text-ink-muted mt-1">{b.notes}</div>
                 )}
               </div>
               {!entry.clockOut && (
                 <button
                   onClick={() => handleDeleteBreak(b.id)}
-                  className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded transition-colors"
+                  className="px-2 py-1 bg-danger hover:bg-danger/90 text-on-danger text-xs rounded transition-colors"
                 >
                   Delete
                 </button>
@@ -115,22 +115,22 @@ export default function BreakManager({ entry, onUpdate }: BreakManagerProps) {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             onSubmit={handleAddBreak}
-            className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 space-y-4"
+            className="bg-surface-2 rounded-lg p-4 space-y-4"
           >
             {error && (
-              <div className="p-2 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-200 rounded text-sm">
+              <div className="p-2 bg-danger-soft border border-danger/50 text-danger-ink rounded text-sm">
                 {error}
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Break Type
               </label>
               <select
                 value={breakType}
                 onChange={(e) => setBreakType(e.target.value as 'lunch' | 'rest' | 'other')}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+                className="field"
               >
                 <option value="lunch">Lunch</option>
                 <option value="rest">Rest Break</option>
@@ -150,9 +150,9 @@ export default function BreakManager({ entry, onUpdate }: BreakManagerProps) {
                 id="hasEndTime"
                 checked={hasEndTime}
                 onChange={(e) => setHasEndTime(e.target.checked)}
-                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                className="h-5 w-5 rounded accent-[rgb(var(--c-accent))]"
               />
-              <label htmlFor="hasEndTime" className="text-sm text-gray-700 dark:text-gray-300">
+              <label htmlFor="hasEndTime" className="text-sm text-ink">
                 Has end time
               </label>
             </div>
@@ -166,14 +166,14 @@ export default function BreakManager({ entry, onUpdate }: BreakManagerProps) {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Notes (optional)
               </label>
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+                className="field"
               />
             </div>
 
@@ -183,7 +183,7 @@ export default function BreakManager({ entry, onUpdate }: BreakManagerProps) {
                 disabled={loading}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-colors disabled:opacity-50"
+                className="flex-1 bg-accent hover:bg-accent-hover text-on-accent font-semibold py-2 rounded-lg transition-colors disabled:opacity-50"
               >
                 {loading ? 'Adding...' : 'Add Break'}
               </motion.button>
@@ -195,7 +195,7 @@ export default function BreakManager({ entry, onUpdate }: BreakManagerProps) {
                 }}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg transition-colors"
+                className="px-4 py-2 bg-surface-3 hover:bg-line-strong text-ink font-semibold rounded-lg transition-colors"
               >
                 Cancel
               </motion.button>

@@ -1,314 +1,179 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { timeEntriesAPI } from '../services/api'
 import { useAuth } from '../hooks/useAuth'
 import { formatHours } from '../utils/date'
 import type { TimeEntry } from '../types'
+import { Card, Stat } from './ui'
 
-interface WeeklySummaryData {
-  hoursWorked: number
-  overtimeHours: number
-  hoursLeft: number
-  daysWorked: number
-  consecutiveDays: number
+const WEEK_TARGET_HOURS = 40
+
+function localDayKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-// Calculate current pay period
-function getCurrentPayPeriod(
-  date: Date = new Date(),
-  payPeriodType: string = 'monthly',
-  payPeriodEndDay: number = 10
-): { start: Date; end: Date } {
+function currentWeekBounds(now = new Date()) {
+  const sunday = new Date(now)
+  sunday.setDate(now.getDate() - now.getDay())
+  sunday.setHours(0, 0, 0, 0)
+  const saturday = new Date(sunday)
+  saturday.setDate(sunday.getDate() + 6)
+  saturday.setHours(23, 59, 59, 999)
+  return { sunday, saturday }
+}
+
+/** Days left in the current pay period (monthly: ends on payPeriodEndDay; weekly: Saturday). */
+function daysLeftInPayPeriod(now: Date, payPeriodType: string, payPeriodEndDay: number) {
+  let end: Date
   if (payPeriodType === 'weekly') {
-    // Weekly: Sunday to Saturday (7 days)
-    const dayOfWeek = date.getDay() // 0=Sunday, 1=Monday, ..., 6=Saturday
-    const daysToSunday = dayOfWeek === 0 ? 0 : dayOfWeek
-    const sunday = new Date(date)
-    sunday.setDate(date.getDate() - daysToSunday)
-    sunday.setHours(0, 0, 0, 0)
-    
-    const saturday = new Date(sunday)
-    saturday.setDate(sunday.getDate() + 6)
-    saturday.setHours(23, 59, 59, 999)
-    
-    return { start: sunday, end: saturday }
+    end = currentWeekBounds(now).saturday
   } else {
-    // Monthly: (endDay+1) to endDay of next month
-    const day = date.getDate()
-    const month = date.getMonth()
-    const year = date.getFullYear()
-    
-    if (day > payPeriodEndDay) {
-      // We're past the endDay, so current period is: this month's (endDay+1) to next month's endDay
-      // Example: If today is Dec 15 and endDay is 10, period is Dec 11 to Jan 10
-      return {
-        start: new Date(year, month, payPeriodEndDay + 1, 0, 0, 0, 0),
-        end: new Date(year, month + 1, payPeriodEndDay, 23, 59, 59, 999)
-      }
-    } else {
-      // We're on or before the endDay, so current period is: previous month's (endDay+1) to this month's endDay
-      // Example: If today is Dec 10 and endDay is 10, period is Nov 11 to Dec 10
-      return {
-        start: new Date(year, month - 1, payPeriodEndDay + 1, 0, 0, 0, 0),
-        end: new Date(year, month, payPeriodEndDay, 23, 59, 59, 999)
-      }
-    }
+    const y = now.getFullYear()
+    const m = now.getMonth()
+    end =
+      now.getDate() > payPeriodEndDay
+        ? new Date(y, m + 1, payPeriodEndDay, 23, 59, 59, 999)
+        : new Date(y, m, payPeriodEndDay, 23, 59, 59, 999)
   }
+  return Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 86_400_000))
 }
 
-export default function WeeklySummary() {
+function workedHours(entry: TimeEntry, now: Date) {
+  const end = entry.clockOut ? new Date(entry.clockOut) : now
+  const span = (end.getTime() - new Date(entry.clockIn).getTime()) / 3_600_000
+  return Math.max(0, span - (entry.totalBreakMinutes || 0) / 60)
+}
+
+/**
+ * This week at a glance. The page passes the open shift (if any) so this component
+ * doesn't poll clock status itself; entries refresh every 30s and live hours tick locally.
+ */
+export default function WeeklySummary({ activeEntry }: { activeEntry: TimeEntry | null }) {
   const { user } = useAuth()
-  const [summary, setSummary] = useState<WeeklySummaryData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [daysUntilNextPayPeriod, setDaysUntilNextPayPeriod] = useState<number | null>(null)
-  const [currentEntry, setCurrentEntry] = useState<TimeEntry | null>(null)
+  const [weekEntries, setWeekEntries] = useState<TimeEntry[] | null>(null)
+  const [streak, setStreak] = useState(0)
+  const [now, setNow] = useState(() => new Date())
 
-  // Load current clock status for live updates
-  useEffect(() => {
-    const loadStatus = async () => {
-      try {
-        const status = await timeEntriesAPI.getStatus()
-        setCurrentEntry(status.isClockedIn ? status.entry : null)
-      } catch (error) {
-        console.error('Failed to load clock status:', error)
-      }
-    }
-    loadStatus()
-    const statusInterval = setInterval(loadStatus, 5000) // Check every 5 seconds
-    return () => clearInterval(statusInterval)
-  }, [])
-
-  useEffect(() => {
-    loadWeeklySummary()
-    const interval = setInterval(loadWeeklySummary, currentEntry ? 1000 : 30000) // Update every second if clocked in, every 30 seconds otherwise
-    return () => clearInterval(interval)
-  }, [currentEntry])
-
-  // Calculate days until end of current pay period
-  useEffect(() => {
-    if (!user) return
-    
-    const now = new Date()
-    const payPeriodType = user.payPeriodType || 'monthly'
-    const payPeriodEndDay = user.payPeriodEndDay || 10
-    
-    const currentPeriod = getCurrentPayPeriod(now, payPeriodType, payPeriodEndDay)
-    
-    // Calculate days until end of current pay period
-    const msUntilEnd = currentPeriod.end.getTime() - now.getTime()
-    const daysUntil = Math.ceil(msUntilEnd / (1000 * 60 * 60 * 24))
-    
-    setDaysUntilNextPayPeriod(daysUntil)
-  }, [user])
-
-  const loadWeeklySummary = async () => {
+  const load = useCallback(async () => {
     try {
-      // Get current week (Sunday to Saturday)
-      const now = new Date()
-      const dayOfWeek = now.getDay()
-      // Calculate days to subtract to get to Sunday (0=Sunday, 1=Monday, ..., 6=Saturday)
-      // If it's Sunday (0), go back 0 days. Otherwise, go back dayOfWeek days.
-      const daysToSunday = dayOfWeek === 0 ? 0 : dayOfWeek
-      const sunday = new Date(now)
-      sunday.setDate(now.getDate() - daysToSunday)
-      sunday.setHours(0, 0, 0, 0)
+      const { sunday, saturday } = currentWeekBounds()
+      const since = new Date()
+      since.setDate(since.getDate() - 30)
+      since.setHours(0, 0, 0, 0)
+      const [week, recent] = await Promise.all([
+        timeEntriesAPI.getEntries(sunday.toISOString(), saturday.toISOString()),
+        timeEntriesAPI.getEntries(since.toISOString(), new Date().toISOString()),
+      ])
+      setWeekEntries(week.filter((e) => e.clockOut))
 
-      const saturday = new Date(sunday)
-      saturday.setDate(sunday.getDate() + 6) // Saturday is 6 days after Sunday (7 days total: Sun to Sat)
-      saturday.setHours(23, 59, 59, 999)
-
-      // Get entries for this week
-      // The API should return all entries in the date range, regardless of pay period
-      // This ensures we get entries from previous pay period if the week spans pay periods
-      const allEntries = await timeEntriesAPI.getEntries(
-        sunday.toISOString(),
-        saturday.toISOString()
-      )
-      
-      // Filter to ensure we only count entries that actually fall within the week
-      // (in case the API returns entries slightly outside the range)
-      const entries = allEntries.filter(entry => {
-        const entryDate = new Date(entry.clockIn)
-        return entryDate >= sunday && entryDate <= saturday
-      })
-
-      // Calculate hours worked this week
-      // This includes ALL entries in the week, even if they're from previous pay period
-      let hoursWorked = 0
-      const workedDates = new Set<string>()
-      
-      entries.forEach((entry) => {
-        if (entry.clockOut) {
-          const clockIn = new Date(entry.clockIn)
-          const clockOut = new Date(entry.clockOut)
-          const hours = (clockOut.getTime() - clockIn.getTime()) / (1000 * 60 * 60)
-          const breakHours = (entry.totalBreakMinutes || 0) / 60
-          const workedHours = hours - breakHours
-          hoursWorked += workedHours
-          
-          // Track unique dates worked this week (use local date to avoid timezone issues)
-          const dateKey = `${clockIn.getFullYear()}-${String(clockIn.getMonth() + 1).padStart(2, '0')}-${String(clockIn.getDate()).padStart(2, '0')}`
-          workedDates.add(dateKey)
-        }
-      })
-
-      // Add current active entry hours if clocked in and entry is in this week
-      if (currentEntry && !currentEntry.clockOut) {
-        const entryDate = new Date(currentEntry.clockIn)
-        if (entryDate >= sunday && entryDate <= saturday) {
-          const now = new Date()
-          const hours = (now.getTime() - entryDate.getTime()) / (1000 * 60 * 60)
-          const breakHours = (currentEntry.totalBreakMinutes || 0) / 60
-          const workedHours = hours - breakHours
-          hoursWorked += Math.max(0, workedHours)
-        }
+      const worked = new Set(recent.filter((e) => e.clockOut).map((e) => localDayKey(new Date(e.clockIn))))
+      const cursor = new Date()
+      cursor.setHours(0, 0, 0, 0)
+      if (!worked.has(localDayKey(cursor))) cursor.setDate(cursor.getDate() - 1)
+      let days = 0
+      while (days < 60 && worked.has(localDayKey(cursor))) {
+        days++
+        cursor.setDate(cursor.getDate() - 1)
       }
-
-      // Calculate overtime (hours over 40)
-      const overtimeHours = Math.max(0, hoursWorked - 40)
-      
-      // Calculate hours left until 40 (can be negative for overtime)
-      const hoursLeft = 40 - hoursWorked
-
-      // Count days worked this week
-      const daysWorked = workedDates.size
-
-      // Calculate consecutive days worked (check backwards from today)
-      let consecutiveDays = 0
-
-      // Get recent entries to check consecutive days (last 30 days should be enough)
-      const thirtyDaysAgo = new Date()
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-      thirtyDaysAgo.setHours(0, 0, 0, 0)
-      
-      const recentEntries = await timeEntriesAPI.getEntries(
-        thirtyDaysAgo.toISOString(),
-        new Date().toISOString()
-      )
-      
-      const allWorkedDates = new Set<string>()
-      recentEntries.forEach((entry) => {
-        if (entry.clockOut) {
-          const clockIn = new Date(entry.clockIn)
-          // Use local date to avoid timezone issues
-          const dateKey = `${clockIn.getFullYear()}-${String(clockIn.getMonth() + 1).padStart(2, '0')}-${String(clockIn.getDate()).padStart(2, '0')}`
-          allWorkedDates.add(dateKey)
-        }
-      })
-      
-      // Check backwards from today
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const currentCheck = new Date(today)
-      
-      // Skip today if it's before the start of the day (like if checking early morning)
-      const todayKey = `${currentCheck.getFullYear()}-${String(currentCheck.getMonth() + 1).padStart(2, '0')}-${String(currentCheck.getDate()).padStart(2, '0')}`
-      if (!allWorkedDates.has(todayKey)) {
-        // If today hasn't been worked yet, start from yesterday
-        currentCheck.setDate(currentCheck.getDate() - 1)
-      }
-      
-      // Count consecutive days backwards (cap at 60 days)
-      for (let i = 0; i < 60; i++) {
-        const dateKey = `${currentCheck.getFullYear()}-${String(currentCheck.getMonth() + 1).padStart(2, '0')}-${String(currentCheck.getDate()).padStart(2, '0')}`
-        if (allWorkedDates.has(dateKey)) {
-          consecutiveDays++
-          currentCheck.setDate(currentCheck.getDate() - 1)
-        } else {
-          break
-        }
-      }
-
-      setSummary({
-        hoursWorked,
-        overtimeHours,
-        hoursLeft,
-        daysWorked,
-        consecutiveDays
-      })
+      setStreak(days)
     } catch (error) {
       console.error('Failed to load weekly summary:', error)
-    } finally {
-      setLoading(false)
+      setWeekEntries((prev) => prev ?? [])
     }
-  }
+  }, [])
 
-  if (loading) {
+  // Reload when the shift starts/ends, and every 30s
+  const activeId = activeEntry?.id ?? null
+  useEffect(() => {
+    void load()
+    const interval = setInterval(load, 30_000)
+    return () => clearInterval(interval)
+  }, [load, activeId])
+
+  // Tick once a second only while a shift is running
+  useEffect(() => {
+    if (!activeEntry) return
+    const interval = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(interval)
+  }, [activeEntry])
+
+  const summary = useMemo(() => {
+    if (!weekEntries) return null
+    const { sunday, saturday } = currentWeekBounds(now)
+    let hours = weekEntries.reduce((sum, e) => sum + workedHours(e, now), 0)
+    const days = new Set(weekEntries.map((e) => localDayKey(new Date(e.clockIn))))
+    if (activeEntry) {
+      const start = new Date(activeEntry.clockIn)
+      if (start >= sunday && start <= saturday) {
+        hours += workedHours(activeEntry, now)
+        days.add(localDayKey(start))
+      }
+    }
+    return {
+      hours,
+      overtime: Math.max(0, hours - WEEK_TARGET_HOURS),
+      remaining: WEEK_TARGET_HOURS - hours,
+      days: days.size,
+    }
+  }, [weekEntries, activeEntry, now])
+
+  const periodDaysLeft = user
+    ? daysLeftInPayPeriod(now, user.payPeriodType || 'monthly', user.payPeriodEndDay || 10)
+    : null
+
+  if (!summary) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 mb-6"
-      >
-        <div className="text-center text-gray-600 dark:text-gray-400">Loading...</div>
-      </motion.div>
+      <Card className="mb-4 animate-pulse" padding="md">
+        <div className="h-4 w-24 rounded bg-surface-2" />
+        <div className="mt-4 h-3 rounded-full bg-surface-2" />
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-10 rounded-lg bg-surface-2" />
+          ))}
+        </div>
+      </Card>
     )
   }
 
-  if (!summary) {
-    return null
-  }
+  const pct = Math.min(100, (summary.hours / WEEK_TARGET_HOURS) * 100)
+  const over = summary.overtime > 0
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-4 mb-4"
-    >
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-        This Week
-      </h2>
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        <div className="text-center">
-          <div className="text-xs text-gray-600 dark:text-gray-400 mb-0.5">Hours Worked</div>
-          <div className="text-xl font-bold text-gray-900 dark:text-white">
-            {formatHours(summary.hoursWorked)}
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="text-xs text-gray-600 dark:text-gray-400 mb-0.5">Overtime</div>
-          <div className={`text-xl font-bold ${summary.overtimeHours > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-gray-900 dark:text-white'}`}>
-            {formatHours(summary.overtimeHours)}
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="text-xs text-gray-600 dark:text-gray-400 mb-0.5">Hours Left</div>
-          <div className={`text-xl font-bold ${
-            summary.hoursLeft < 0 
-              ? 'text-orange-600 dark:text-orange-400' 
-              : summary.hoursLeft <= 5 && summary.hoursLeft > 0 
-                ? 'text-yellow-600 dark:text-yellow-400' 
-                : summary.hoursLeft === 0 
-                  ? 'text-green-600 dark:text-green-400' 
-                  : 'text-gray-900 dark:text-white'
-          }`}>
-            {summary.hoursLeft < 0 ? `-${formatHours(Math.abs(summary.hoursLeft))}` : formatHours(summary.hoursLeft)}
-          </div>
-        </div>
+    <Card className="mb-4" padding="md">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-semibold text-ink">This week</h2>
+        <p className="tabular text-sm text-ink-muted">
+          <span className="font-semibold text-ink">{formatHours(summary.hours)}</span> of {WEEK_TARGET_HOURS}h
+        </p>
       </div>
-      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-        <div className="text-center">
-          <div className="text-xs text-gray-600 dark:text-gray-400 mb-0.5">Days Worked</div>
-          <div className="text-xl font-bold text-gray-900 dark:text-white">
-            {summary.daysWorked}
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="text-xs text-gray-600 dark:text-gray-400 mb-0.5">Days in a Row</div>
-          <div className={`text-xl font-bold ${summary.consecutiveDays >= 5 ? 'text-green-600 dark:text-green-400' : 'text-gray-900 dark:text-white'}`}>
-            {summary.consecutiveDays}
-          </div>
-        </div>
-        {daysUntilNextPayPeriod !== null && (
-          <div className="text-center">
-            <div className="text-xs leading-tight text-gray-600 dark:text-gray-400 mb-0.5">Period ends</div>
-            <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
-              {daysUntilNextPayPeriod}
-            </div>
-          </div>
+
+      <div
+        className="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-2"
+        role="progressbar"
+        aria-label="Hours this week"
+        aria-valuemin={0}
+        aria-valuemax={WEEK_TARGET_HOURS}
+        aria-valuenow={Math.round(summary.hours * 10) / 10}
+      >
+        <div
+          className={`h-full rounded-full transition-[width] duration-700 ${over ? 'bg-warning' : 'bg-brand'}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <p className="mt-2 text-xs text-ink-muted">
+        {over
+          ? `${formatHours(summary.overtime)} of overtime so far`
+          : summary.remaining <= 0.01
+            ? 'You hit 40 hours'
+            : `${formatHours(summary.remaining)} until overtime`}
+      </p>
+
+      <div className="mt-4 grid grid-cols-3 gap-3 border-t border-line pt-4">
+        <Stat label="Days worked" value={summary.days} />
+        <Stat label="Day streak" value={streak} tone={streak >= 5 ? 'success' : undefined} />
+        {periodDaysLeft !== null && (
+          <Stat label="Pay period ends" value={periodDaysLeft === 0 ? 'Today' : `${periodDaysLeft}d`} />
         )}
       </div>
-    </motion.div>
+    </Card>
   )
 }
-

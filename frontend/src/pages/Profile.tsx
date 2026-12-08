@@ -147,7 +147,7 @@ export default function Profile() {
       >
         <div className="mb-8">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-3xl font-bold text-ink">
               Profile
             </h1>
             <Link
@@ -161,8 +161,8 @@ export default function Profile() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Profile Image */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div className="bg-surface rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Profile Image
             </h2>
             <div className="flex items-center gap-6">
@@ -171,31 +171,30 @@ export default function Profile() {
                   <img
                     src={imagePreview}
                     alt="Profile"
-                    className="w-24 h-24 rounded-full object-cover border-4 border-gray-200 dark:border-gray-700"
+                    className="w-24 h-24 rounded-full object-cover border-4 border-line"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-400 text-2xl">
+                  <div className="w-24 h-24 rounded-full bg-surface-3 flex items-center justify-center text-ink-muted text-2xl">
                     {user?.name?.charAt(0).toUpperCase() || 'U'}
                   </div>
                 )}
               </div>
               <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Upload Image
                 </label>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleImageChange}
-                  className="block w-full text-sm text-gray-500 dark:text-gray-400
+                  className="block w-full text-sm text-ink-muted
                     file:mr-4 file:py-2 file:px-4
                     file:rounded-lg file:border-0
                     file:text-sm file:font-semibold
-                    file:bg-blue-50 file:text-blue-700
-                    hover:file:bg-blue-100
-                    dark:file:bg-gray-700 dark:file:text-gray-300"
+                    file:bg-accent-soft file:text-accent-ink
+                    hover:file:brightness-95"
                 />
-                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-2 text-xs text-ink-muted">
                   JPG, PNG or GIF. Max size 5MB.
                 </p>
               </div>
@@ -203,34 +202,34 @@ export default function Profile() {
           </div>
 
           {/* Personal Information */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div className="bg-surface rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Personal Information
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Name
                 </label>
                 <input
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Email
                 </label>
                 <input
                   type="email"
                   value={user?.email || ''}
                   disabled
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed"
+                  className="field cursor-not-allowed text-ink-muted"
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Email cannot be changed
                 </p>
               </div>
@@ -238,46 +237,46 @@ export default function Profile() {
           </div>
 
           {/* Change Password */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div className="bg-surface rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Change Password
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Current Password
                 </label>
                 <input
                   type="password"
                   value={passwordData.currentPassword}
                   onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   New Password
                 </label>
                 <input
                   type="password"
                   value={passwordData.newPassword}
                   onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                   minLength={10}
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Must be at least 10 characters
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Confirm New Password
                 </label>
                 <input
                   type="password"
                   value={passwordData.confirmPassword}
                   onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                   minLength={10}
                 />
               </div>
@@ -295,13 +294,13 @@ export default function Profile() {
           </div>
 
           {/* Pay Settings */}
-          <div id="pay" className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 scroll-mt-24">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div id="pay" className="bg-surface rounded-lg shadow-lg p-6 scroll-mt-24">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Pay Settings
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Hourly Rate ($/hr)
                 </label>
                 <input
@@ -310,12 +309,12 @@ export default function Profile() {
                   min="0"
                   value={formData.hourlyRate}
                   onChange={(e) => setFormData({ ...formData, hourlyRate: parseFloat(e.target.value) || 0 })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Overtime Rate (multiplier)
                 </label>
                 <input
@@ -324,15 +323,15 @@ export default function Profile() {
                   min="1"
                   value={formData.overtimeRate}
                   onChange={(e) => setFormData({ ...formData, overtimeRate: parseFloat(e.target.value) || 1.5 })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                   required
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Default: 1.5x (time and a half)
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Overtime threshold (hours/week)
                 </label>
                 <input
@@ -347,11 +346,11 @@ export default function Profile() {
                       overtimeThresholdHours: parseFloat(e.target.value) || 40,
                     })
                   }
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-okami-accent focus:border-transparent"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Workweek starts on
                 </label>
                 <select
@@ -362,7 +361,7 @@ export default function Profile() {
                       workweekStartDay: parseInt(e.target.value, 10),
                     })
                   }
-                  className="w-full min-h-[44px] px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                  className="field"
                 >
                   {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(
                     (day, i) => (
@@ -377,12 +376,12 @@ export default function Profile() {
           </div>
 
           {/* Time Rounding */}
-          <div id="rounding" className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 scroll-mt-24">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div id="rounding" className="bg-surface rounded-lg shadow-lg p-6 scroll-mt-24">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Time Rounding
             </h2>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Rounding Interval (minutes)
               </label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -393,28 +392,28 @@ export default function Profile() {
                     onClick={() => setFormData({ ...formData, timeRoundingInterval: option })}
                     className={`px-4 py-2 rounded-lg border-2 transition-colors ${
                       formData.timeRoundingInterval === option
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 font-semibold'
-                        : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-400'
+                        ? 'border-accent bg-accent-soft text-accent-ink font-semibold'
+                        : 'border-line bg-surface text-ink hover:border-line-strong'
                     }`}
                   >
                     {option} min
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-2 text-xs text-ink-muted">
                 Times will be rounded up to the next interval (e.g., 5 min rounds 8:03 → 8:05)
               </p>
             </div>
           </div>
 
           {/* Pay Period Settings */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div className="bg-surface rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Pay Period Settings
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Pay Period Type
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -423,8 +422,8 @@ export default function Profile() {
                     onClick={() => setFormData({ ...formData, payPeriodType: 'weekly' })}
                     className={`px-4 py-2 rounded-lg border-2 transition-colors ${
                       formData.payPeriodType === 'weekly'
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 font-semibold'
-                        : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-400'
+                        ? 'border-accent bg-accent-soft text-accent-ink font-semibold'
+                        : 'border-line bg-surface text-ink hover:border-line-strong'
                     }`}
                   >
                     Weekly
@@ -434,8 +433,8 @@ export default function Profile() {
                     onClick={() => setFormData({ ...formData, payPeriodType: 'monthly' })}
                     className={`px-4 py-2 rounded-lg border-2 transition-colors ${
                       formData.payPeriodType === 'monthly'
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 font-semibold'
-                        : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-400'
+                        ? 'border-accent bg-accent-soft text-accent-ink font-semibold'
+                        : 'border-line bg-surface text-ink hover:border-line-strong'
                     }`}
                   >
                     Monthly
@@ -444,7 +443,7 @@ export default function Profile() {
               </div>
               {formData.payPeriodType === 'monthly' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium text-ink mb-2">
                     Pay Period End Day (day of month)
                   </label>
                   <input
@@ -453,10 +452,10 @@ export default function Profile() {
                     max="31"
                     value={formData.payPeriodEndDay}
                     onChange={(e) => setFormData({ ...formData, payPeriodEndDay: parseInt(e.target.value) || 10 })}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="field"
                     required
                   />
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <p className="mt-1 text-xs text-ink-muted">
                     Pay period runs from (end day + 1) to end day of next month (e.g., end day 10 = 11th to 10th)
                   </p>
                 </div>
@@ -465,12 +464,12 @@ export default function Profile() {
           </div>
 
           {/* Paycheck Adjustment */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div className="bg-surface rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Paycheck Adjustment
             </h2>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Adjustment Amount ($)
               </label>
               <input
@@ -478,29 +477,29 @@ export default function Profile() {
                 step="0.01"
                 value={formData.paycheckAdjustment}
                 onChange={(e) => setFormData({ ...formData, paycheckAdjustment: parseFloat(e.target.value) || 0 })}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="field"
                 placeholder="0.00"
               />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-xs text-ink-muted">
                 This amount will be added to your gross and net pay calculations. Use negative values to subtract.
               </p>
             </div>
           </div>
 
           {/* Time zone */}
-          <div id="timezone" className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 scroll-mt-24">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div id="timezone" className="bg-surface rounded-lg shadow-lg p-6 scroll-mt-24">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Time zone
             </h2>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Time zone (for day/week/pay period boundaries)
               </label>
               <input
                 type="text"
                 value={formData.timezone ?? ''}
                 onChange={(e) => setFormData({ ...formData, timezone: e.target.value || '' })}
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="field"
                 placeholder={typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'e.g. America/Denver'}
                 list="tz-suggestions"
               />
@@ -509,20 +508,20 @@ export default function Profile() {
                   <option key={tz} value={tz} />
                 ))}
               </datalist>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-xs text-ink-muted">
                 IANA timezone (e.g. America/Denver). Defaults to your browser. Used to group entries by day and week and to compute pay period boundaries.
               </p>
             </div>
           </div>
 
           {/* Tax Settings */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+          <div className="bg-surface rounded-lg shadow-lg p-6">
+            <h2 className="text-xl font-semibold text-ink mb-4">
               Tax Settings
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   Filing Status
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -531,8 +530,8 @@ export default function Profile() {
                     onClick={() => setFormData({ ...formData, filingStatus: 'single' })}
                     className={`px-4 py-2 rounded-lg border-2 transition-colors ${
                       formData.filingStatus === 'single'
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 font-semibold'
-                        : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-400'
+                        ? 'border-accent bg-accent-soft text-accent-ink font-semibold'
+                        : 'border-line bg-surface text-ink hover:border-line-strong'
                     }`}
                   >
                     Single
@@ -542,19 +541,19 @@ export default function Profile() {
                     onClick={() => setFormData({ ...formData, filingStatus: 'married' })}
                     className={`px-4 py-2 rounded-lg border-2 transition-colors ${
                       formData.filingStatus === 'married'
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300 font-semibold'
-                        : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-400'
+                        ? 'border-accent bg-accent-soft text-accent-ink font-semibold'
+                        : 'border-line bg-surface text-ink hover:border-line-strong'
                     }`}
                   >
                     Married
                   </button>
                 </div>
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Your filing status affects standard deductions and tax brackets for federal and state taxes.
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   State (2-letter code)
                 </label>
                 <input
@@ -562,15 +561,15 @@ export default function Profile() {
                   maxLength={2}
                   value={formData.state}
                   onChange={(e) => setFormData({ ...formData, state: e.target.value.toUpperCase() })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase"
+                  className="field uppercase"
                   placeholder="MT"
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Enter your state code (e.g., MT, CA, TX). Used for state tax calculations.
                 </p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-ink mb-2">
                   State Tax Rate (%)
                 </label>
                 <input
@@ -580,34 +579,34 @@ export default function Profile() {
                   max="100"
                   value={formData.stateTaxRate !== null && formData.stateTaxRate !== undefined ? (formData.stateTaxRate * 100) : ''}
                   onChange={(e) => setFormData({ ...formData, stateTaxRate: e.target.value ? parseFloat(e.target.value) / 100 : null })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="field"
                   placeholder="5.9"
                 />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Enter your state tax rate as a percentage (e.g., 5.9 for 5.9%). Leave empty to use default rate for your state.
                 </p>
               </div>
             </div>
             
             {/* Tax Calculation Display */}
-            <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+            <div className="mt-6 pt-6 border-t border-line">
+              <h3 className="text-sm font-semibold text-ink mb-3">
                 Current Tax Calculations
               </h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Federal Standard Deduction:</span>
-                  <span className="text-gray-900 dark:text-white font-medium">
+                  <span className="text-ink-muted">Federal Standard Deduction:</span>
+                  <span className="text-ink font-medium">
                     {formData.filingStatus === 'married' ? '$29,200' : '$14,600'} ({formData.filingStatus})
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Federal Tax:</span>
-                  <span className="text-gray-900 dark:text-white font-medium">Progressive brackets (2024)</span>
+                  <span className="text-ink-muted">Federal Tax:</span>
+                  <span className="text-ink font-medium">Progressive brackets (current tax year)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">State Tax:</span>
-                  <span className="text-gray-900 dark:text-white font-medium">
+                  <span className="text-ink-muted">State Tax:</span>
+                  <span className="text-ink font-medium">
                     {formData.stateTaxRate !== null && formData.stateTaxRate !== undefined
                       ? `${(formData.stateTaxRate * 100).toFixed(2)}%`
                       : formData.state === 'MT'
@@ -618,23 +617,23 @@ export default function Profile() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">FICA (Social Security):</span>
-                  <span className="text-gray-900 dark:text-white font-medium">6.2% (up to $168,600/year)</span>
+                  <span className="text-ink-muted">FICA (Social Security):</span>
+                  <span className="text-ink font-medium">6.2% (up to $168,600/year)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Medicare:</span>
-                  <span className="text-gray-900 dark:text-white font-medium">1.45% (no cap)</span>
+                  <span className="text-ink-muted">Medicare:</span>
+                  <span className="text-ink font-medium">1.45% (no cap)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-600 dark:text-gray-400">Additional Medicare:</span>
-                  <span className="text-gray-900 dark:text-white font-medium">0.9% (over $200,000/year)</span>
+                  <span className="text-ink-muted">Additional Medicare:</span>
+                  <span className="text-ink font-medium">0.9% (over $200,000/year)</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Submit Button and Logout */}
-          <div className="flex justify-between items-center pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex justify-between items-center pt-4 border-t border-line">
             <Button
               type="button"
               variant="danger"
@@ -664,7 +663,7 @@ export default function Profile() {
           <div className="mt-6">
             <a
               href="/admin"
-              className="block w-full text-center min-h-[44px] py-3 rounded-xl bg-okami-accent text-white font-semibold"
+              className="block w-full text-center min-h-[44px] py-3 rounded-xl bg-accent text-on-accent font-semibold"
             >
               {user.role === 'ADMIN' ? 'Admin dashboard' : 'Team dashboard'}
             </a>
@@ -677,16 +676,16 @@ export default function Profile() {
         </p>
 
         {/* Danger Zone - Outside form to prevent submission */}
-        <div className="mt-4 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
-          <h3 className="text-lg font-semibold text-red-600 dark:text-red-400 mb-4">
+        <div className="mt-4 bg-surface rounded-lg shadow-lg p-6">
+          <h3 className="text-lg font-semibold text-danger-ink mb-4">
             Danger Zone
           </h3>
           <div className="space-y-4">
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-              <h4 className="text-sm font-medium text-red-900 dark:text-red-200 mb-2">
+            <div className="bg-danger-soft border border-danger/30 rounded-lg p-4">
+              <h4 className="text-sm font-medium text-danger-ink mb-2">
                 Delete All Time Entries
               </h4>
-              <p className="text-xs text-red-700 dark:text-red-300 mb-3">
+              <p className="text-xs text-danger-ink mb-3">
                 This will permanently delete all your time entries. This action cannot be undone. 
                 Use this if you want to re-import your data from CSV.
               </p>

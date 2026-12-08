@@ -88,8 +88,7 @@ export default function Dialog({
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             className="
-              relative z-10 w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-6 shadow-2xl
-              dark:bg-gray-800
+              relative z-10 w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-6 shadow-2xl
               max-h-[min(92dvh,100%)]
               pb-[max(1.5rem,env(safe-area-inset-bottom))]
               sm:rounded-2xl sm:pb-6
@@ -101,17 +100,17 @@ export default function Dialog({
                 type="button"
                 aria-label="Close"
                 onClick={onClose}
-                className="absolute right-3 top-3 rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300 transition-colors"
+                className="absolute right-3 top-3 rounded-lg p-2 text-ink-subtle hover:bg-surface-2 hover:text-ink-muted transition-colors"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             )}
 
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white pr-8">
+            <h3 className="text-xl font-bold text-ink pr-8">
               {title}
             </h3>
 
-            <p className="mt-3 text-gray-600 dark:text-gray-300 whitespace-pre-line">
+            <p className="mt-3 text-ink-muted whitespace-pre-line">
               {message}
             </p>
 
