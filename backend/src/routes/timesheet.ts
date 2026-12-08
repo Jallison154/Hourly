@@ -8,12 +8,9 @@ import { toLocalDayKey, formatInTimezone, getWeekBucketForInstant } from '../uti
 
 const router = express.Router()
 
-console.log('Timesheet routes registered')
-
 // Get list of available pay periods
 // This route MUST come before /:startDate/:endDate to avoid route conflicts
 router.get('/periods', authenticate, async (req: AuthRequest, res) => {
-  console.log('GET /periods route hit')
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.userId! },
@@ -84,13 +81,9 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
       tz
     )
     return getTimesheetData(req, res, payPeriod, tz)
-  } catch (error: any) {
+  } catch (error) {
     console.error('Get timesheet error:', error)
-    console.error('Error details:', error?.message, error?.stack)
-    res.status(500).json({ 
-      error: 'Internal server error',
-      message: error?.message || 'Unknown error'
-    })
+    res.status(500).json({ error: 'Internal server error' })
   }
 })
 
@@ -249,16 +242,12 @@ router.get('/export/:startDate/:endDate', authenticate, async (req: AuthRequest,
 // Get timesheet for specific pay period
 router.get('/:startDate/:endDate', authenticate, async (req: AuthRequest, res) => {
   try {
-    console.log('Received timesheet request with params:', req.params)
     const startDateStr = decodeURIComponent(req.params.startDate)
     const endDateStr = decodeURIComponent(req.params.endDate)
-    console.log('Decoded dates:', startDateStr, endDateStr)
     
     const startDate = new Date(startDateStr)
     const endDate = new Date(endDateStr)
-    
-    console.log('Parsed dates:', startDate.toISOString(), endDate.toISOString())
-    
+
     // Validate dates
     if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
       console.error('Invalid date format:', startDateStr, endDateStr)
@@ -273,13 +262,9 @@ router.get('/:startDate/:endDate', authenticate, async (req: AuthRequest, res) =
       select: { timezone: true }
     })
     return getTimesheetData(req, res, payPeriod, user?.timezone ?? 'UTC')
-  } catch (error: any) {
+  } catch (error) {
     console.error('Get timesheet error:', error)
-    console.error('Error details:', error?.message, error?.stack)
-    res.status(500).json({ 
-      error: 'Internal server error',
-      message: error?.message || 'Unknown error'
-    })
+    res.status(500).json({ error: 'Internal server error' })
   }
 })
 
@@ -290,11 +275,6 @@ async function getTimesheetData(
   userTimezone: string = 'UTC'
 ) {
   try {
-    console.log('Getting timesheet data for period:', {
-      start: payPeriod.start.toISOString(),
-      end: payPeriod.end.toISOString(),
-      timezone: userTimezone
-    })
     const user = await prisma.user.findUnique({
       where: { id: req.userId! },
       select: {
@@ -380,22 +360,31 @@ async function getTimesheetData(
         })
         .sort((a, b) => a.clockIn.getTime() - b.clockIn.getTime())
 
+      const entryPayById = new Map((weekPaySlice?.entries ?? []).map((slice) => [slice.id, slice]))
       const weekEntriesWithHours = weekEntries.map(entry => {
         if (!entry.clockOut) {
           return {
             ...entry,
             hours: 0,
-            breakHours: 0
+            breakHours: 0,
+            regularHours: 0,
+            overtimeHours: 0,
+            pay: null
           }
         }
 
         const hours = (entry.clockOut.getTime() - entry.clockIn.getTime()) / (1000 * 60 * 60)
         const breakHours = getEffectiveBreakMinutes(entry) / 60
         const workedHours = hours - breakHours
+        const slice = entryPayById.get(entry.id)
         return {
           ...entry,
           hours: workedHours,
-          breakHours
+          breakHours,
+          // Server-side split so the shift lines always add up to the week totals
+          regularHours: slice?.regularHours ?? 0,
+          overtimeHours: slice?.overtimeHours ?? 0,
+          pay: slice?.pay ?? 0
         }
       })
       const weekHours = weekPaySlice?.hoursInPeriod ?? 0
@@ -464,17 +453,11 @@ async function getTimesheetData(
         }
       })
     })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Timesheet data error:', error)
-    console.error('Error stack:', error?.stack)
-    console.error('Error message:', error?.message)
-    res.status(500).json({ 
-      error: 'Internal server error',
-      message: error?.message || 'Unknown error'
-    })
+    res.status(500).json({ error: 'Internal server error' })
   }
 }
 
 export default router
-
 

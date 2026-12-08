@@ -17,6 +17,7 @@ export default function Import() {
     skippedInvalid?: number
     skippedBeforeStart?: number
     skippedAfterEnd?: number
+    skippedLocked?: number
     total: number
     parsed?: number
   } | null>(null)
@@ -26,7 +27,7 @@ export default function Import() {
   const [clearStartDate, setClearStartDate] = useState('')
   const [clearEndDate, setClearEndDate] = useState('')
   const [clearing, setClearing] = useState(false)
-  const [clearResult, setClearResult] = useState<{ deletedCount: number } | null>(null)
+  const [clearResult, setClearResult] = useState<{ deletedCount: number; skippedLocked?: number } | null>(null)
   const { dialog, showConfirm, closeDialog } = useDialog()
 
   // Default: no date filter so every row in the file is included
@@ -221,6 +222,9 @@ export default function Import() {
                   {result.skippedAfterEnd != null && result.skippedAfterEnd > 0 && (
                     <li>⊘ After end date: {result.skippedAfterEnd}</li>
                   )}
+                  {result.skippedLocked != null && result.skippedLocked > 0 && (
+                    <li>⊘ In a submitted, approved or locked pay period: {result.skippedLocked}</li>
+                  )}
                   <li>Total in range: {result.total} entries</li>
                 </ul>
               </div>
@@ -283,6 +287,11 @@ export default function Import() {
                 <p className="text-sm text-green-800 dark:text-green-300 font-semibold">
                   Successfully deleted {clearResult.deletedCount} time entries
                 </p>
+                {clearResult.skippedLocked != null && clearResult.skippedLocked > 0 && (
+                  <p className="text-sm text-green-700 dark:text-green-400 mt-1">
+                    Kept {clearResult.skippedLocked} in submitted, approved or locked pay periods.
+                  </p>
+                )}
               </div>
             )}
 

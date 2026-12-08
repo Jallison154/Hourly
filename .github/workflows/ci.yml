@@ -19,8 +19,6 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      - run: npx prisma validate
-      - run: npx prisma generate
       - name: Create test env
         run: |
           cat > .env <<'EOF'
@@ -32,6 +30,8 @@ jobs:
           NODE_ENV=test
           ALLOWED_ORIGINS="http://localhost:5173"
           EOF
+      - run: npx prisma validate
+      - run: npx prisma generate
       - run: npx prisma migrate deploy
       - run: npm run typecheck
       - run: npm test

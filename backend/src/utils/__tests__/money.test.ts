@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCents, fromCents, mulHoursRate, roundMoney } from '../money'
-import { calculatePay, calculatePayForEntries, splitOvertimeHours, summarizePayPeriod } from '../payCalculator'
+import { calculatePay, splitEntriesInWeek, splitOvertimeHours, summarizePayPeriod } from '../payCalculator'
 
 describe('money', () => {
   it('rounds to cents without float drift', () => {
@@ -37,26 +37,27 @@ describe('money', () => {
     expect(pay.overtimeHours).toBe(0)
   })
 
-  it('calculatePayForEntries aggregates weekly OT', () => {
-    const monday = new Date('2026-07-13T15:00:00.000Z') // Mon morning UTC ~ Denver Sunday night-ish; use explicit week
-    // Use a clear Sunday-week: Mon Jul 13 2026 09:00 Denver = 15:00 UTC
+  it('summarizePayPeriod applies weekly OT within one week', () => {
+    // Sun Jul 12 2026 00:00 Denver (06:00 UTC) → next Sunday
+    const weekStart = new Date('2026-07-12T06:00:00.000Z')
+    const weekEnd = new Date('2026-07-19T06:00:00.000Z')
     const clockIn = new Date('2026-07-13T15:00:00.000Z')
     const clockOut = new Date(clockIn.getTime() + 45 * 60 * 60 * 1000)
-    const pay = calculatePayForEntries(
-      [{ clockIn, clockOut, totalBreakMinutes: 0 }],
-      20,
-      1.5,
-      'TX',
-      0,
-      'single',
-      'America/Denver',
-      40,
-      0
-    )
-    expect(pay.regularHours + pay.overtimeHours).toBeCloseTo(45, 5)
-    expect(pay.overtimeHours).toBeCloseTo(5, 5)
-    expect(pay.grossPay).toBeCloseTo(950, 2)
-    void monday
+    const { period } = summarizePayPeriod({
+      entries: [{ id: 'long', clockIn, clockOut, workedHours: 45 }],
+      weeks: [{ start: weekStart, endExclusive: weekEnd, weekNumber: 1 }],
+      periodStart: weekStart,
+      periodEnd: new Date(weekEnd.getTime() - 1),
+      hourlyRate: 20,
+      overtimeRate: 1.5,
+      overtimeThresholdHours: 40,
+      payPeriodType: 'weekly',
+      state: 'TX',
+      stateTaxRate: 0,
+    })
+    expect(period.regularHours + period.overtimeHours).toBeCloseTo(45, 5)
+    expect(period.overtimeHours).toBeCloseTo(5, 5)
+    expect(period.grossPay).toBeCloseTo(950, 2)
   })
 
   it('annualizes a monthly check 12 times, so a $800 month has no federal tax', () => {
@@ -128,5 +129,154 @@ describe('money', () => {
     expect(roundMoney(weekGross)).toBe(summary.period.grossPay)
     expect(roundMoney(weekFederal)).toBe(summary.period.federalTax)
     expect(roundMoney(weekNet)).toBe(summary.period.netPay)
+  })
+
+  it('metrics and timesheet agree: prior-week hours push in-period hours into OT', () => {
+    // Period starts mid-week. 18.25h before the period in the same week + 40h in-period
+    // → 21.75 regular / 18.25 OT for paid hours (matches the Sep 11 boundary gap).
+    const weekStart = new Date('2026-09-06T06:00:00.000Z')
+    const nextWeek = new Date('2026-09-13T06:00:00.000Z')
+    const periodStart = new Date('2026-09-11T06:00:00.000Z')
+    const periodEnd = new Date('2026-10-10T05:59:59.999Z')
+
+    const priorHours = 18.25
+    const inPeriodHours = 40
+    const rate = 34
+
+    const summary = summarizePayPeriod({
+      entries: [
+        {
+          id: 'prior',
+          clockIn: new Date('2026-09-08T15:00:00.000Z'),
+          clockOut: new Date('2026-09-09T09:15:00.000Z'),
+          workedHours: priorHours,
+        },
+        {
+          id: 'boundary',
+          clockIn: new Date('2026-09-11T15:00:00.000Z'),
+          clockOut: new Date('2026-09-13T07:00:00.000Z'),
+          workedHours: inPeriodHours,
+        },
+      ],
+      weeks: [{ start: weekStart, endExclusive: nextWeek, weekNumber: 1 }],
+      periodStart,
+      periodEnd,
+      hourlyRate: rate,
+      overtimeRate: 1.5,
+      overtimeThresholdHours: 40,
+      payPeriodType: 'monthly',
+      state: 'MT',
+      filingStatus: 'single',
+    })
+
+    // Old metrics path ignored prior-week hours: same week, in-period entry only
+    const { period: periodOnly } = summarizePayPeriod({
+      entries: [
+        {
+          id: 'boundary',
+          clockIn: new Date('2026-09-11T15:00:00.000Z'),
+          clockOut: new Date('2026-09-13T07:00:00.000Z'),
+          workedHours: inPeriodHours,
+        },
+      ],
+      weeks: [{ start: weekStart, endExclusive: nextWeek, weekNumber: 1 }],
+      periodStart,
+      periodEnd,
+      hourlyRate: rate,
+      overtimeRate: 1.5,
+      overtimeThresholdHours: 40,
+      payPeriodType: 'monthly',
+      state: 'MT',
+      filingStatus: 'single',
+    })
+
+    expect(summary.weeks[0].priorWeekHours).toBe(priorHours)
+    expect(summary.period.regularHours).toBeCloseTo(21.75, 5)
+    expect(summary.period.overtimeHours).toBeCloseTo(18.25, 5)
+    expect(summary.period.regularHours + summary.period.overtimeHours).toBeCloseTo(inPeriodHours, 5)
+
+    expect(periodOnly.regularHours).toBeCloseTo(40, 5)
+    expect(periodOnly.overtimeHours).toBeCloseTo(0, 5)
+    expect(roundMoney(summary.period.overtimeHours - periodOnly.overtimeHours)).toBe(18.25)
+
+    // Extra OT premium vs period-only: 18.25h × $17 (half of $34) = $310.25
+    expect(roundMoney(summary.period.grossPay - periodOnly.grossPay)).toBe(310.25)
+
+    const expectedGross = roundMoney(
+      mulHoursRate(21.75, rate) + mulHoursRate(18.25, rate * 1.5)
+    )
+    expect(summary.period.grossPay).toBe(expectedGross)
+    expect(summary.period.netPay).toBe(
+      roundMoney(
+        summary.period.grossPay -
+          summary.period.federalTax -
+          summary.period.stateTax -
+          summary.period.fica
+      )
+    )
+  })
+})
+
+describe('splitEntriesInWeek', () => {
+  const at = (iso: string) => new Date(iso)
+
+  it('prior-week hours fill the regular room first', () => {
+    // 35h already worked before the period → only 5h of regular room left
+    const slices = splitEntriesInWeek(
+      [{ id: 'a', clockIn: at('2026-07-15T15:00:00Z'), workedHours: 8 }],
+      35,
+      40,
+      20,
+      1.5,
+      mulHoursRate(5, 20) + mulHoursRate(3, 30)
+    )
+    expect(slices[0].regularHours).toBe(5)
+    expect(slices[0].overtimeHours).toBe(3)
+    expect(slices[0].pay).toBe(190)
+  })
+
+  it('sorts shifts by clock-in before splitting', () => {
+    const slices = splitEntriesInWeek(
+      [
+        { id: 'late', clockIn: at('2026-07-17T15:00:00Z'), workedHours: 10 },
+        { id: 'early', clockIn: at('2026-07-13T15:00:00Z'), workedHours: 35 },
+      ],
+      0,
+      40,
+      20,
+      1.5,
+      mulHoursRate(40, 20) + mulHoursRate(5, 30)
+    )
+    expect(slices.map((s) => s.id)).toEqual(['early', 'late'])
+    expect(slices[0]).toMatchObject({ regularHours: 35, overtimeHours: 0 })
+    expect(slices[1]).toMatchObject({ regularHours: 5, overtimeHours: 5 })
+  })
+
+  it('shift pays add up exactly to the week gross', () => {
+    // Odd fractional hours and rate so per-shift rounding drifts
+    const rate = 17.37
+    const entries = [
+      { id: '1', clockIn: at('2026-07-13T15:00:00Z'), workedHours: 7.3333 },
+      { id: '2', clockIn: at('2026-07-14T15:00:00Z'), workedHours: 9.1667 },
+      { id: '3', clockIn: at('2026-07-15T15:00:00Z'), workedHours: 11.4167 },
+      { id: '4', clockIn: at('2026-07-16T15:00:00Z'), workedHours: 13.0833 },
+    ]
+    const { weeks } = summarizePayPeriod({
+      entries: entries.map((e) => ({ ...e, clockOut: new Date(e.clockIn.getTime() + 3600_000) })),
+      weeks: [{ start: at('2026-07-12T06:00:00Z'), endExclusive: at('2026-07-19T06:00:00Z'), weekNumber: 1 }],
+      periodStart: at('2026-07-12T06:00:00Z'),
+      periodEnd: at('2026-07-19T05:59:59Z'),
+      hourlyRate: rate,
+      overtimeThresholdHours: 40,
+      payPeriodType: 'weekly',
+      state: 'TX',
+      stateTaxRate: 0,
+    })
+    const week = weeks[0]
+    const shiftTotal = roundMoney(week.entries.reduce((sum, e) => sum + e.pay, 0))
+    expect(shiftTotal).toBe(roundMoney(week.regularPay + week.overtimePay))
+    const hours = week.entries.reduce((sum, e) => sum + e.regularHours + e.overtimeHours, 0)
+    expect(hours).toBeCloseTo(41, 3)
+    expect(week.entries.reduce((sum, e) => sum + e.overtimeHours, 0)).toBeCloseTo(1, 3)
   })
 })

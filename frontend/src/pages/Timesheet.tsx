@@ -12,11 +12,16 @@ import PullToRefresh from '../components/PullToRefresh'
 import type { TimesheetData, Break } from '../types'
 import { TrashIcon, PencilIcon, PlusIcon, EnvelopeIcon, Bars3Icon, ClipboardDocumentIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline'
 
-function splitShiftPay(entryHours: number, hoursAlreadyCounted: number, threshold: number) {
-  const room = Math.max(0, threshold - Math.max(0, hoursAlreadyCounted))
-  const regularHours = Math.min(Math.max(0, entryHours), room)
-  const overtimeHours = Math.max(0, entryHours - regularHours)
-  return { regularHours, overtimeHours, isOvertime: overtimeHours > 0 }
+/** Per-shift regular/overtime split and pay come from the server so they always match the week totals. */
+function shiftPay(entry: { clockOut?: string | null; regularHours?: number; overtimeHours?: number; pay?: number | null }) {
+  const regularHoursInEntry = entry.regularHours ?? 0
+  const overtimeHoursInEntry = entry.overtimeHours ?? 0
+  return {
+    regularHoursInEntry,
+    overtimeHoursInEntry,
+    isOvertime: overtimeHoursInEntry > 0,
+    entryPay: entry.clockOut && entry.pay != null ? entry.pay : null,
+  }
 }
 
 export default function Timesheet() {
@@ -559,19 +564,8 @@ export default function Timesheet() {
 
               {/* Phone: one card per shift. Wide screens keep the table. */}
               <div className="mb-4 space-y-2 md:hidden">
-                {week.entries.map((entry, entryIndex) => {
-                  const previousHours = week.previousPayPeriodHours || 0
-                  const hoursAlreadyCounted = previousHours + week.entries
-                    .slice(0, entryIndex)
-                    .reduce((sum, e) => sum + (e.hours || 0), 0)
-                  const threshold = user?.overtimeThresholdHours || 40
-                  const { regularHours: regularHoursInEntry, overtimeHours: overtimeHoursInEntry, isOvertime } =
-                    splitShiftPay(entry.hours || 0, hoursAlreadyCounted, threshold)
-                  const hourlyRate = timesheet.user.hourlyRate
-                  const overtimeRate = timesheet.user.overtimeRate || 1.5
-                  const entryPay = entry.clockOut
-                    ? (regularHoursInEntry * hourlyRate) + (overtimeHoursInEntry * hourlyRate * overtimeRate)
-                    : null
+                {week.entries.map((entry) => {
+                  const { regularHoursInEntry, overtimeHoursInEntry, isOvertime, entryPay } = shiftPay(entry)
                   const breakLabel = entry.breakHours > 0
                     ? `${formatHours(entry.breakHours)} break`
                     : entry.breaks.length > 0
@@ -663,16 +657,8 @@ export default function Timesheet() {
                     </tr>
                   </thead>
                   <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                    {week.entries.map((entry, entryIndex) => {
-                      // Calculate cumulative hours up to this entry
-                      // Include hours from previous pay period entries in this week
-                      const previousHours = week.previousPayPeriodHours || 0
-                      const hoursAlreadyCounted = previousHours + week.entries
-                        .slice(0, entryIndex)
-                        .reduce((sum, e) => sum + (e.hours || 0), 0)
-                      const threshold = user?.overtimeThresholdHours || 40
-                      const { regularHours: regularHoursInEntry, overtimeHours: overtimeHoursInEntry, isOvertime } =
-                        splitShiftPay(entry.hours || 0, hoursAlreadyCounted, threshold)
+                    {week.entries.map((entry) => {
+                      const { regularHoursInEntry, overtimeHoursInEntry, isOvertime, entryPay } = shiftPay(entry)
                       
                       const rowClass = isOvertime 
                         ? 'bg-red-50 dark:bg-red-900/20' 
@@ -711,15 +697,7 @@ export default function Timesheet() {
                             )}
                           </td>
                           <td className={`px-4 py-3 whitespace-nowrap text-sm font-semibold ${isOvertime ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-                            {entry.clockOut
-                              ? (() => {
-                                  // Calculate actual pay for this entry based on regular and overtime hours
-                                  const hourlyRate = timesheet.user.hourlyRate
-                                  const overtimeRate = timesheet.user.overtimeRate || 1.5
-                                  const entryPay = (regularHoursInEntry * hourlyRate) + (overtimeHoursInEntry * hourlyRate * overtimeRate)
-                                  return formatCurrency(entryPay)
-                                })()
-                              : '-'}
+                            {entryPay != null ? formatCurrency(entryPay) : '-'}
                           </td>
                         <td className="px-4 py-3 whitespace-nowrap text-sm">
                           <div className="flex items-center gap-3">

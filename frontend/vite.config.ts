@@ -44,7 +44,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        // macOS AirPlay Receiver can hold port 5000; override with API_PROXY_TARGET
+        target: process.env.API_PROXY_TARGET || 'http://localhost:5000',
         changeOrigin: true
       }
     }

@@ -305,7 +305,7 @@ export const timeEntriesAPI = {
     await api.delete(`/time-entries/${id}`)
   },
   
-  deleteAllEntries: async (): Promise<{ message: string; deletedCount: number }> => {
+  deleteAllEntries: async (): Promise<{ message: string; deletedCount: number; skippedLocked?: number }> => {
     const { data } = await api.delete('/time-entries/all')
     return data
   },
@@ -336,7 +336,7 @@ export const timeEntriesAPI = {
     await api.delete(`/time-entries/breaks/${breakId}`)
   },
   
-  deleteBulk: async (startDate: string, endDate: string): Promise<{ deletedCount: number; message: string }> => {
+  deleteBulk: async (startDate: string, endDate: string): Promise<{ deletedCount: number; message: string; skippedLocked?: number }> => {
     // Use POST instead of DELETE since some browsers/proxies don't support DELETE with body
     const { data } = await api.post('/time-entries/bulk-delete', {
       startDate,

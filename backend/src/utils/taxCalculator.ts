@@ -1,20 +1,13 @@
 import {
-  TAX_YEAR as FEDERAL_TAX_YEAR,
-  FEDERAL_STANDARD_DEDUCTION,
-  FEDERAL_BRACKETS,
-  FICA,
-  type FilingStatus,
-} from '../tax/federal-2024'
-import {
-  TAX_YEAR as MT_TAX_YEAR,
-  MT_STANDARD_DEDUCTION,
-  MT_BRACKETS,
+  getTaxTable,
+  resolveTaxYear,
   OTHER_STATE_FLAT_RATES,
-} from '../tax/montana-2024'
+  type FilingStatus,
+} from '../tax/tables'
 import { roundMoney } from './money'
 
-/** Active estimate tax year shown in UI. Tables are 2024-era; results are estimates. */
-export const ACTIVE_TAX_YEAR = FEDERAL_TAX_YEAR
+/** Tax year used when none is given (this calendar year, or the latest table we have). */
+export const ACTIVE_TAX_YEAR = resolveTaxYear()
 
 export const TAX_ESTIMATE_DISCLAIMER =
   'Paycheck tax amounts are estimates only and may not match payroll withholding due to W-4 selections, pretax benefits, retirement deductions, dependents, additional withholding, local taxes, and employer payroll rules.'
@@ -25,23 +18,22 @@ export const TAX_ESTIMATE_DISCLAIMER =
  */
 export function calculateFederalTax(
   annualIncome: number,
-  filingStatus: FilingStatus = 'single'
+  filingStatus: FilingStatus = 'single',
+  taxYear?: number | null
 ): number {
-  const standardDeduction = FEDERAL_STANDARD_DEDUCTION[filingStatus]
+  const { table } = getTaxTable(taxYear)
+  const standardDeduction = table.federal.standardDeduction[filingStatus]
   const taxableIncome = Math.max(0, annualIncome - standardDeduction)
   if (taxableIncome <= 0) return 0
 
-  const brackets = FEDERAL_BRACKETS[filingStatus]
   let tax = 0
   let remainingIncome = taxableIncome
-
-  for (const bracket of brackets) {
+  for (const bracket of table.federal.brackets[filingStatus]) {
     if (remainingIncome <= 0) break
     const taxableInBracket = Math.min(remainingIncome, bracket.max - bracket.min)
     tax += taxableInBracket * bracket.rate
     remainingIncome -= taxableInBracket
   }
-
   return tax
 }
 
@@ -52,19 +44,19 @@ function getDefaultStateTaxRate(state: string | null | undefined): number {
 
 /**
  * Montana progressive state tax (not a flat rate).
+ * Montana taxable income starts from federal taxable income, so the federal standard deduction applies.
  */
 function calculateMontanaStateTax(
   annualIncome: number,
-  filingStatus: FilingStatus = 'single'
+  filingStatus: FilingStatus = 'single',
+  taxYear?: number | null
 ): number {
-  const standardDeduction = MT_STANDARD_DEDUCTION[filingStatus]
-  const taxableIncome = Math.max(0, annualIncome - standardDeduction)
+  const { table } = getTaxTable(taxYear)
+  const taxableIncome = Math.max(0, annualIncome - table.federal.standardDeduction[filingStatus])
   if (taxableIncome <= 0) return 0
 
-  const threshold =
-    filingStatus === 'married' ? MT_BRACKETS.thresholdMarried : MT_BRACKETS.thresholdSingle
-  const { lowerRate, upperRate } = MT_BRACKETS
-
+  const { lowerRate, upperRate } = table.montana
+  const threshold = table.montana.threshold[filingStatus]
   if (taxableIncome <= threshold) {
     return taxableIncome * lowerRate
   }
@@ -75,25 +67,26 @@ export function calculateStateTax(
   annualIncome: number,
   state: string | null | undefined,
   customRate: number | null | undefined,
-  filingStatus: FilingStatus = 'single'
+  filingStatus: FilingStatus = 'single',
+  taxYear?: number | null
 ): number {
   if (customRate !== null && customRate !== undefined) {
     return annualIncome * customRate
   }
   if (state && state.toUpperCase() === 'MT') {
-    return calculateMontanaStateTax(annualIncome, filingStatus)
+    return calculateMontanaStateTax(annualIncome, filingStatus, taxYear)
   }
   return annualIncome * getDefaultStateTaxRate(state)
 }
 
-export function calculateFICA(annualIncome: number): number {
+export function calculateFICA(annualIncome: number, taxYear?: number | null): number {
   const {
     socialSecurityWageBase,
     socialSecurityRate,
     medicareRate,
     additionalMedicareThreshold,
     additionalMedicareRate,
-  } = FICA
+  } = getTaxTable(taxYear).table.fica
 
   let fica = Math.min(annualIncome, socialSecurityWageBase) * socialSecurityRate
   fica += annualIncome * medicareRate
@@ -103,12 +96,18 @@ export function calculateFICA(annualIncome: number): number {
   return fica
 }
 
+/**
+ * Taxes for one paycheck, estimated by annualizing and scaling back.
+ * `taxYear` picks the table (defaults to the current year; falls back to the nearest table we have).
+ * The returned `taxYear` is the table year actually used.
+ */
 export function calculateNetPay(
   grossPay: number,
   annualGrossPay: number,
   state?: string | null,
   stateTaxRate?: number | null,
-  filingStatus: FilingStatus = 'single'
+  filingStatus: FilingStatus = 'single',
+  taxYear?: number | null
 ): {
   federalTax: number
   stateTax: number
@@ -119,13 +118,14 @@ export function calculateNetPay(
   stateTaxRate: number
   taxYear: number
 } {
-  const annualFederalTax = calculateFederalTax(annualGrossPay, filingStatus)
-  const annualStateTax = calculateStateTax(annualGrossPay, state, stateTaxRate, filingStatus)
-  const annualFICA = calculateFICA(annualGrossPay)
+  const { year, table } = getTaxTable(taxYear)
+  const annualFederalTax = calculateFederalTax(annualGrossPay, filingStatus, year)
+  const annualStateTax = calculateStateTax(annualGrossPay, state, stateTaxRate, filingStatus, year)
+  const annualFICA = calculateFICA(annualGrossPay, year)
 
   const annualSocialSecurity =
-    Math.min(annualGrossPay, FICA.socialSecurityWageBase) * FICA.socialSecurityRate
-  const annualMedicare = annualGrossPay * FICA.medicareRate
+    Math.min(annualGrossPay, table.fica.socialSecurityWageBase) * table.fica.socialSecurityRate
+  const annualMedicare = annualGrossPay * table.fica.medicareRate
 
   const scale = annualGrossPay > 0 ? grossPay / annualGrossPay : 0
   const federalTax = roundMoney(annualFederalTax * scale)
@@ -148,6 +148,6 @@ export function calculateNetPay(
         : state && state.toUpperCase() === 'MT'
           ? 0
           : getDefaultStateTaxRate(state),
-    taxYear: Math.min(FEDERAL_TAX_YEAR, MT_TAX_YEAR),
+    taxYear: year,
   }
 }

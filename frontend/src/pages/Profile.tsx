@@ -707,7 +707,7 @@ export default function Profile() {
                     try {
                       const { timeEntriesAPI } = await import('../services/api')
                       const result = await timeEntriesAPI.deleteAllEntries()
-                      await showAlert('Success', `Successfully deleted ${result.deletedCount} time entries. You can now re-import your data.`)
+                      await showAlert('Success', `${result.message} You can now re-import your data.`)
                     } catch (error: unknown) {
                       const axiosError = error as { response?: { data?: { error?: string } } }
                       await showAlert('Error', axiosError.response?.data?.error || 'Failed to delete time entries')
