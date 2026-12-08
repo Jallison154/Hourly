@@ -60,6 +60,24 @@ describe('money', () => {
     expect(period.grossPay).toBeCloseTo(950, 2)
   })
 
+  it('summarizePayPeriod picks the tax year from the period end in the user timezone', () => {
+    // Week ending Dec 31 2025 23:59:59.999 in Denver is Jan 1 2026 06:59 UTC
+    const weekStart = new Date('2025-12-25T07:00:00.000Z')
+    const weekEnd = new Date('2026-01-01T07:00:00.000Z')
+    const base = {
+      entries: [],
+      weeks: [{ start: weekStart, endExclusive: weekEnd, weekNumber: 1 }],
+      periodStart: weekStart,
+      periodEnd: new Date(weekEnd.getTime() - 1),
+      hourlyRate: 20,
+      payPeriodType: 'weekly',
+      state: 'TX',
+      stateTaxRate: 0,
+    }
+    expect(summarizePayPeriod({ ...base, timezone: 'America/Denver' }).period.taxYear).toBe(2025)
+    expect(summarizePayPeriod({ ...base, timezone: 'UTC' }).period.taxYear).toBe(2026)
+  })
+
   it('annualizes a monthly check 12 times, so a $800 month has no federal tax', () => {
     const pay = calculatePay(40, 20, 0, 1.5, 'TX', 0, 'single', 40, 'monthly')
     expect(pay.regularHours).toBe(40)

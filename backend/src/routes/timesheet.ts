@@ -346,6 +346,7 @@ async function getTimesheetData(
       state: user.state,
       stateTaxRate: user.stateTaxRate,
       filingStatus,
+      timezone: userTimezone,
       adjustment: user.paycheckAdjustment || 0,
     })
     const payPeriodPay = paySummary.period

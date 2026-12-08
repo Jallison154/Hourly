@@ -1,5 +1,6 @@
 import { calculateNetPay } from './taxCalculator'
 import { mulHoursRate, roundMoney } from './money'
+import { toLocalDayKey } from './timezone'
 
 export interface PayCalculation {
   regularHours: number
@@ -190,6 +191,8 @@ export function summarizePayPeriod(input: {
   adjustment?: number
   /** Tax table year. Defaults to the year the pay period ends (when the check is paid). */
   taxYear?: number | null
+  /** User's IANA timezone; the default tax year is the period end's local calendar year. */
+  timezone?: string | null
 }): { period: PayCalculation; weeks: WeekPaySlice[] } {
   const overtimeRate = input.overtimeRate ?? 1.5
   const threshold = (input.overtimeThresholdHours ?? 40) > 0 ? (input.overtimeThresholdHours ?? 40) : 40
@@ -246,7 +249,7 @@ export function summarizePayPeriod(input: {
     input.state,
     input.stateTaxRate,
     filingStatus,
-    input.taxYear ?? input.periodEnd.getUTCFullYear()
+    input.taxYear ?? Number(toLocalDayKey(input.periodEnd, input.timezone ?? 'UTC').slice(0, 4))
   )
   const weekCount = slices.length
   let adjustmentAssigned = 0

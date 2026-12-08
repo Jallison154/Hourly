@@ -68,6 +68,8 @@ app.options('*', cors(corsOptions))
 // CSV import posts the whole file as JSON (route caps the CSV at 5 MB), so it gets a larger
 // body limit. Everything else is small JSON. Route-specific parser must come first.
 app.use('/api/import', express.json({ limit: '10mb' }))
+// Profile updates carry the photo as a base64 data URL (UI allows images up to 5 MB, ~6.7 MB encoded).
+app.use('/api/user/profile', express.json({ limit: '10mb' }))
 app.use(express.json({ limit: '1mb' }))
 
 app.get('/api/health', (_req, res) => {

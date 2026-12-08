@@ -137,6 +137,7 @@ router.get('/estimate', authenticate, async (req: AuthRequest, res) => {
       state: user.state,
       stateTaxRate: user.stateTaxRate,
       filingStatus,
+      timezone: tz,
       adjustment,
     })
     const calculation = summary.period
