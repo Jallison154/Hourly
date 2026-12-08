@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCents, fromCents, mulHoursRate, roundMoney } from '../money'
-import { calculatePay, calculatePayForEntries, splitOvertimeHours, summarizePayPeriod } from '../payCalculator'
+import { calculatePay, splitEntriesInWeek, splitOvertimeHours, summarizePayPeriod } from '../payCalculator'
 
 describe('money', () => {
   it('rounds to cents without float drift', () => {
@@ -37,26 +37,27 @@ describe('money', () => {
     expect(pay.overtimeHours).toBe(0)
   })
 
-  it('calculatePayForEntries aggregates weekly OT', () => {
-    const monday = new Date('2026-07-13T15:00:00.000Z') // Mon morning UTC ~ Denver Sunday night-ish; use explicit week
-    // Use a clear Sunday-week: Mon Jul 13 2026 09:00 Denver = 15:00 UTC
+  it('summarizePayPeriod applies weekly OT within one week', () => {
+    // Sun Jul 12 2026 00:00 Denver (06:00 UTC) → next Sunday
+    const weekStart = new Date('2026-07-12T06:00:00.000Z')
+    const weekEnd = new Date('2026-07-19T06:00:00.000Z')
     const clockIn = new Date('2026-07-13T15:00:00.000Z')
     const clockOut = new Date(clockIn.getTime() + 45 * 60 * 60 * 1000)
-    const pay = calculatePayForEntries(
-      [{ clockIn, clockOut, totalBreakMinutes: 0 }],
-      20,
-      1.5,
-      'TX',
-      0,
-      'single',
-      'America/Denver',
-      40,
-      0
-    )
-    expect(pay.regularHours + pay.overtimeHours).toBeCloseTo(45, 5)
-    expect(pay.overtimeHours).toBeCloseTo(5, 5)
-    expect(pay.grossPay).toBeCloseTo(950, 2)
-    void monday
+    const { period } = summarizePayPeriod({
+      entries: [{ id: 'long', clockIn, clockOut, workedHours: 45 }],
+      weeks: [{ start: weekStart, endExclusive: weekEnd, weekNumber: 1 }],
+      periodStart: weekStart,
+      periodEnd: new Date(weekEnd.getTime() - 1),
+      hourlyRate: 20,
+      overtimeRate: 1.5,
+      overtimeThresholdHours: 40,
+      payPeriodType: 'weekly',
+      state: 'TX',
+      stateTaxRate: 0,
+    })
+    expect(period.regularHours + period.overtimeHours).toBeCloseTo(45, 5)
+    expect(period.overtimeHours).toBeCloseTo(5, 5)
+    expect(period.grossPay).toBeCloseTo(950, 2)
   })
 
   it('annualizes a monthly check 12 times, so a $800 month has no federal tax', () => {
@@ -168,25 +169,26 @@ describe('money', () => {
       filingStatus: 'single',
     })
 
-    // Old metrics path: only in-period entries → treats the week as 40 regular / 0 OT
-    const periodOnly = calculatePayForEntries(
-      [
+    // Old metrics path ignored prior-week hours: same week, in-period entry only
+    const { period: periodOnly } = summarizePayPeriod({
+      entries: [
         {
+          id: 'boundary',
           clockIn: new Date('2026-09-11T15:00:00.000Z'),
-          clockOut: new Date(Date.parse('2026-09-11T15:00:00.000Z') + inPeriodHours * 3600 * 1000),
-          totalBreakMinutes: 0,
+          clockOut: new Date('2026-09-13T07:00:00.000Z'),
+          workedHours: inPeriodHours,
         },
       ],
-      rate,
-      1.5,
-      'MT',
-      null,
-      'single',
-      'America/Denver',
-      40,
-      0,
-      'monthly'
-    )
+      weeks: [{ start: weekStart, endExclusive: nextWeek, weekNumber: 1 }],
+      periodStart,
+      periodEnd,
+      hourlyRate: rate,
+      overtimeRate: 1.5,
+      overtimeThresholdHours: 40,
+      payPeriodType: 'monthly',
+      state: 'MT',
+      filingStatus: 'single',
+    })
 
     expect(summary.weeks[0].priorWeekHours).toBe(priorHours)
     expect(summary.period.regularHours).toBeCloseTo(21.75, 5)
@@ -212,5 +214,69 @@ describe('money', () => {
           summary.period.fica
       )
     )
+  })
+})
+
+describe('splitEntriesInWeek', () => {
+  const at = (iso: string) => new Date(iso)
+
+  it('prior-week hours fill the regular room first', () => {
+    // 35h already worked before the period → only 5h of regular room left
+    const slices = splitEntriesInWeek(
+      [{ id: 'a', clockIn: at('2026-07-15T15:00:00Z'), workedHours: 8 }],
+      35,
+      40,
+      20,
+      1.5,
+      mulHoursRate(5, 20) + mulHoursRate(3, 30)
+    )
+    expect(slices[0].regularHours).toBe(5)
+    expect(slices[0].overtimeHours).toBe(3)
+    expect(slices[0].pay).toBe(190)
+  })
+
+  it('sorts shifts by clock-in before splitting', () => {
+    const slices = splitEntriesInWeek(
+      [
+        { id: 'late', clockIn: at('2026-07-17T15:00:00Z'), workedHours: 10 },
+        { id: 'early', clockIn: at('2026-07-13T15:00:00Z'), workedHours: 35 },
+      ],
+      0,
+      40,
+      20,
+      1.5,
+      mulHoursRate(40, 20) + mulHoursRate(5, 30)
+    )
+    expect(slices.map((s) => s.id)).toEqual(['early', 'late'])
+    expect(slices[0]).toMatchObject({ regularHours: 35, overtimeHours: 0 })
+    expect(slices[1]).toMatchObject({ regularHours: 5, overtimeHours: 5 })
+  })
+
+  it('shift pays add up exactly to the week gross', () => {
+    // Odd fractional hours and rate so per-shift rounding drifts
+    const rate = 17.37
+    const entries = [
+      { id: '1', clockIn: at('2026-07-13T15:00:00Z'), workedHours: 7.3333 },
+      { id: '2', clockIn: at('2026-07-14T15:00:00Z'), workedHours: 9.1667 },
+      { id: '3', clockIn: at('2026-07-15T15:00:00Z'), workedHours: 11.4167 },
+      { id: '4', clockIn: at('2026-07-16T15:00:00Z'), workedHours: 13.0833 },
+    ]
+    const { weeks } = summarizePayPeriod({
+      entries: entries.map((e) => ({ ...e, clockOut: new Date(e.clockIn.getTime() + 3600_000) })),
+      weeks: [{ start: at('2026-07-12T06:00:00Z'), endExclusive: at('2026-07-19T06:00:00Z'), weekNumber: 1 }],
+      periodStart: at('2026-07-12T06:00:00Z'),
+      periodEnd: at('2026-07-19T05:59:59Z'),
+      hourlyRate: rate,
+      overtimeThresholdHours: 40,
+      payPeriodType: 'weekly',
+      state: 'TX',
+      stateTaxRate: 0,
+    })
+    const week = weeks[0]
+    const shiftTotal = roundMoney(week.entries.reduce((sum, e) => sum + e.pay, 0))
+    expect(shiftTotal).toBe(roundMoney(week.regularPay + week.overtimePay))
+    const hours = week.entries.reduce((sum, e) => sum + e.regularHours + e.overtimeHours, 0)
+    expect(hours).toBeCloseTo(41, 3)
+    expect(week.entries.reduce((sum, e) => sum + e.overtimeHours, 0)).toBeCloseTo(1, 3)
   })
 })

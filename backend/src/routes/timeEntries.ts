@@ -1,15 +1,31 @@
 import express from 'express'
+import type { Prisma } from '@prisma/client'
 import { authenticate, type AuthRequest } from '../middleware/auth'
 import { z } from 'zod'
 import prisma from '../utils/prisma'
 import { getCurrentPayPeriodInTimezone, isDateInPayPeriod } from '../utils/payPeriod'
 import { applyClockInRounding, applyClockOutRounding } from '../utils/timeRounding'
-import { getDateRangeUtc, formatInTimezone } from '../utils/timezone'
+import { formatInTimezone } from '../utils/timezone'
+import { parseDateRange, isDateOnlyRange } from '../utils/dateRange'
 import { collectClockWarnings, validateBreakWithinShift } from '../utils/clockSafety'
-import { assertEditablePeriod } from '../utils/timesheetGuard'
+import {
+  assertEditablePeriod,
+  assertEditablePeriods,
+  excludeFrozenPeriods,
+  getFrozenPeriods,
+} from '../utils/timesheetGuard'
 import { writeAudit } from '../utils/audit'
+import { MAX_NOTES_LENGTH } from '../constants/limits'
+import { getEffectiveBreakMinutes, sumBreakMinutes, syncEntryBreakTotal } from '../utils/breakMinutes'
 
 const router = express.Router()
+
+const notesField = z.string().max(MAX_NOTES_LENGTH, `Notes must be ${MAX_NOTES_LENGTH} characters or fewer`)
+
+async function getUserTimezone(userId: string): Promise<string> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } })
+  return user?.timezone ?? 'UTC'
+}
 
 const clockInSchema = z.object({
   clockInTime: z.string().datetime().optional() // ISO string, defaults to now
@@ -24,14 +40,14 @@ const clockOutSchema = z.object({
 const createEntrySchema = z.object({
   clockIn: z.string().datetime(),
   clockOut: z.string().datetime().optional(),
-  notes: z.string().optional(),
+  notes: notesField.optional(),
   isManualEntry: z.boolean().default(true)
 })
 
 const updateEntrySchema = z.object({
   clockIn: z.string().datetime().optional(),
   clockOut: z.string().datetime().optional().nullable(),
-  notes: z.string().optional().nullable(),
+  notes: notesField.optional().nullable(),
   totalBreakMinutes: z.number().int().min(0).optional()
 })
 
@@ -40,7 +56,7 @@ const addBreakSchema = z.object({
   startTime: z.string().datetime(),
   endTime: z.string().datetime().optional(),
   duration: z.coerce.number().int().min(0).max(24 * 60).optional(),
-  notes: z.string().optional()
+  notes: notesField.optional()
 })
 
 const updateBreakSchema = z.object({
@@ -48,7 +64,7 @@ const updateBreakSchema = z.object({
   startTime: z.string().datetime().optional(),
   endTime: z.string().datetime().optional().nullable(),
   duration: z.number().int().min(0).optional().nullable(),
-  notes: z.string().optional().nullable()
+  notes: notesField.optional().nullable()
 })
 
 // Clock in
@@ -60,18 +76,12 @@ router.post('/clock-in', authenticate, async (req: AuthRequest, res) => {
     // Get user's rounding interval
     const user = await prisma.user.findUnique({
       where: { id: req.userId! },
-      select: { timeRoundingInterval: true }
+      select: { timeRoundingInterval: true, timezone: true }
     })
     
     // Apply time rounding (round DOWN for clock-in)
     const roundingInterval = user?.timeRoundingInterval || 5
-    const originalClockIn = new Date(clockIn)
-    clockIn = applyClockInRounding(clockIn, roundingInterval)
-    
-    // Log rounding for debugging (can be removed in production)
-    if (originalClockIn.getMinutes() !== clockIn.getMinutes()) {
-      console.log(`Clock-in rounded: ${originalClockIn.toISOString()} -> ${clockIn.toISOString()}`)
-    }
+    clockIn = applyClockInRounding(clockIn, roundingInterval, user?.timezone)
     
     // Idempotent: if already have an open entry, return it (200) instead of 400
     const openEntry = await prisma.timeEntry.findFirst({
@@ -90,23 +100,40 @@ router.post('/clock-in', authenticate, async (req: AuthRequest, res) => {
       return res.status(403).json({ error: periodBlock })
     }
     const warnings = collectClockWarnings({ clockIn, clockOut: null })
-    const entry = await prisma.timeEntry.create({
-      data: {
-        userId: req.userId!,
-        companyId: (req as AuthRequest).auth?.companyId ?? null,
-        clockIn,
-        isManualEntry: !!clockInTime
-      },
-      include: {
-        breaks: true
+    let entry
+    try {
+      entry = await prisma.timeEntry.create({
+        data: {
+          userId: req.userId!,
+          companyId: req.auth?.companyId ?? null,
+          clockIn,
+          isManualEntry: !!clockInTime
+        },
+        include: {
+          breaks: true
+        }
+      })
+    } catch (dbError: unknown) {
+      // Two clock-in requests raced: the one-open-entry index rejected the second.
+      // Answer like the idempotent path above instead of a 500.
+      if ((dbError as { code?: string }).code === 'P2002') {
+        const existing = await prisma.timeEntry.findFirst({
+          where: { userId: req.userId!, clockOut: null },
+          include: { breaks: true }
+        })
+        if (existing) {
+          const existingWarnings = collectClockWarnings({ clockIn: existing.clockIn, clockOut: null })
+          return res.status(200).json({ ...existing, warnings: existingWarnings, alreadyClockedIn: true })
+        }
       }
-    })
+      throw dbError
+    }
     await writeAudit({
-      actor: (req as AuthRequest).auth,
+      actor: req.auth,
       targetUserId: req.userId,
       entityType: 'TimeEntry',
       entityId: entry.id,
-      action: 'time_entry.create',
+      action: 'time_entry.clock_in',
       newValues: { clockIn: entry.clockIn },
       req,
     })
@@ -129,12 +156,12 @@ router.post('/clock-out', authenticate, async (req: AuthRequest, res) => {
     // Get user's rounding interval
     const user = await prisma.user.findUnique({
       where: { id: req.userId! },
-      select: { timeRoundingInterval: true }
+      select: { timeRoundingInterval: true, timezone: true }
     })
     
     // Apply time rounding (round UP for clock-out)
     const roundingInterval = user?.timeRoundingInterval || 5
-    clockOut = applyClockOutRounding(clockOut, roundingInterval)
+    clockOut = applyClockOutRounding(clockOut, roundingInterval, user?.timezone)
     
     // Find open entry
     const openEntry = await prisma.timeEntry.findFirst({
@@ -167,14 +194,7 @@ router.post('/clock-out', authenticate, async (req: AuthRequest, res) => {
     // If breakMinutes provided, use it; otherwise calculate from existing breaks
     let breakMinutes = providedBreakMinutes
     if (breakMinutes === undefined) {
-      breakMinutes = openEntry.breaks.reduce((total, b) => {
-        if (b.duration) return total + b.duration
-        if (b.endTime) {
-          const duration = Math.round((b.endTime.getTime() - b.startTime.getTime()) / 60000)
-          return total + duration
-        }
-        return total
-      }, 0)
+      breakMinutes = sumBreakMinutes(openEntry.breaks)
     }
 
     const warnings = collectClockWarnings({
@@ -192,6 +212,16 @@ router.post('/clock-out', authenticate, async (req: AuthRequest, res) => {
       include: {
         breaks: true
       }
+    })
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'TimeEntry',
+      entityId: entry.id,
+      action: 'time_entry.clock_out',
+      previousValues: { clockOut: null, totalBreakMinutes: openEntry.totalBreakMinutes },
+      newValues: { clockOut: entry.clockOut, totalBreakMinutes: entry.totalBreakMinutes },
+      req,
     })
 
     res.json({ ...entry, warnings })
@@ -234,31 +264,28 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
     // Get user's rounding interval
     const user = await prisma.user.findUnique({
       where: { id: req.userId! },
-      select: { timeRoundingInterval: true }
+      select: { timeRoundingInterval: true, timezone: true }
     })
     
     const roundingInterval = user?.timeRoundingInterval || 5
-    let clockInDate = applyClockInRounding(new Date(clockIn), roundingInterval)
-    let clockOutDate = clockOut ? applyClockOutRounding(new Date(clockOut), roundingInterval) : null
+    let clockInDate = applyClockInRounding(new Date(clockIn), roundingInterval, user?.timezone)
+    let clockOutDate = clockOut ? applyClockOutRounding(new Date(clockOut), roundingInterval, user?.timezone) : null
     
     if (clockOutDate && clockOutDate <= clockInDate) {
       return res.status(400).json({ error: 'Clock out time must be after clock in time' })
     }
-    
+
+    const periodBlock = await assertEditablePeriod(req.userId!, clockInDate)
+    if (periodBlock) {
+      return res.status(403).json({ error: periodBlock })
+    }
+
     // Check for overlapping entries
     // Two time ranges [A_start, A_end] and [B_start, B_end] overlap if:
     // A_start < B_end AND B_start < A_end
     const newEntryStart = clockInDate
     const newEntryEnd = clockOutDate || new Date()
-    
-    console.log('Checking for overlaps:', {
-      newEntry: {
-        start: newEntryStart.toISOString(),
-        end: newEntryEnd.toISOString(),
-        isPast: newEntryEnd < new Date()
-      }
-    })
-    
+
     // Get all entries that might overlap
     // For past entries, only check entries that could actually overlap in time
     // For future entries, check a wider window
@@ -275,9 +302,7 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
         }
       }
     })
-    
-    console.log(`Found ${potentialOverlaps.length} potential overlaps to check`)
-    
+
     // Check each entry for actual overlap
     const overlapping = potentialOverlaps.find(existing => {
       const existingStart = existing.clockIn
@@ -300,22 +325,7 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
       }
       
       // Two ranges overlap if: start1 < end2 AND start2 < end1
-      const overlaps = existingStart < newEntryEnd && newEntryStart < existingEnd
-      
-      if (overlaps) {
-        console.log('Found overlap:', {
-          existing: {
-            start: existingStart.toISOString(),
-            end: existing.clockOut ? existing.clockOut.toISOString() : 'open (extends to now)'
-          },
-          newEntry: {
-            start: newEntryStart.toISOString(),
-            end: newEntryEnd.toISOString()
-          }
-        })
-      }
-      
-      return overlaps
+      return existingStart < newEntryEnd && newEntryStart < existingEnd
     })
     
     if (overlapping) {
@@ -333,6 +343,7 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
     const entry = await prisma.timeEntry.create({
       data: {
         userId: req.userId!,
+        companyId: req.auth?.companyId ?? null,
         clockIn: clockInDate,
         clockOut: clockOutDate,
         notes: normalizedNotes,
@@ -342,7 +353,16 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
         breaks: true
       }
     })
-    
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'TimeEntry',
+      entityId: entry.id,
+      action: 'time_entry.create',
+      newValues: { clockIn: entry.clockIn, clockOut: entry.clockOut, notes: entry.notes, manual: true },
+      req,
+    })
+
     res.status(201).json(entry)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -359,59 +379,12 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
     const { startDate, endDate } = req.query
     
     if (startDate && endDate) {
-      const startStr = (startDate as string).trim()
-      const endStr = (endDate as string).trim()
-      const isDateOnly = startStr.length === 10 && !startStr.includes('T') && endStr.length === 10 && !endStr.includes('T')
-
-      let start: Date
-      let end: Date
-      if (isDateOnly) {
-        const user = await prisma.user.findUnique({
-          where: { id: req.userId! },
-          select: { timezone: true }
-        })
-        const tz = user?.timezone ?? 'UTC'
-        const range = getDateRangeUtc(startStr, endStr, tz)
-        start = range.start
-        end = range.end
-      } else {
-        start = new Date(startStr)
-        end = new Date(endStr)
+      const range = parseDateRange(startDate, endDate, await getUserTimezone(req.userId!))
+      if ('error' in range) {
+        return res.status(400).json({ error: range.error })
       }
-      if (start.getTime() > end.getTime()) {
-        return res.status(400).json({ error: 'Start date must be before or equal to end date' })
-      }
+      const { start, end } = range
 
-      console.log('Fetching entries across pay period boundaries:', {
-        start: start.toISOString(),
-        end: end.toISOString(),
-        startLocal: start.toLocaleString(),
-        endLocal: end.toLocaleString(),
-        userId: req.userId
-      })
-      
-      // First, let's check what entries exist for this user (for debugging)
-      const allUserEntries = await prisma.timeEntry.findMany({
-        where: {
-          userId: req.userId!
-        },
-        select: {
-          id: true,
-          clockIn: true,
-          clockOut: true
-        },
-        orderBy: {
-          clockIn: 'desc'
-        },
-        take: 20 // Just get recent entries for debugging
-      })
-      
-      console.log(`User has ${allUserEntries.length} recent entries. Sample:`, allUserEntries.slice(0, 5).map(e => ({
-        id: e.id,
-        clockIn: e.clockIn.toISOString(),
-        clockOut: e.clockOut?.toISOString() || 'open'
-      })))
-      
       const entries = await prisma.timeEntry.findMany({
         where: {
           userId: req.userId!,
@@ -427,17 +400,7 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
           clockIn: 'desc'
         }
       })
-      
-      console.log(`Found ${entries.length} entries in date range ${start.toISOString()} to ${end.toISOString()}`)
-      if (entries.length > 0) {
-        console.log('Sample entries:', entries.slice(0, 3).map(e => ({
-          id: e.id,
-          clockIn: e.clockIn.toISOString(),
-          clockOut: e.clockOut?.toISOString() || 'open',
-          hours: e.clockOut ? ((e.clockOut.getTime() - e.clockIn.getTime()) / (1000 * 60 * 60) - (e.totalBreakMinutes / 60)).toFixed(2) : 'N/A'
-        })))
-      }
-      
+
       return res.json(entries)
     }
     
@@ -484,34 +447,20 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
 router.get('/export', authenticate, async (req: AuthRequest, res) => {
   try {
     const { startDate, endDate } = req.query
-    const user = await prisma.user.findUnique({
-      where: { id: req.userId! },
-      select: { timezone: true }
-    })
-    const tz = user?.timezone ?? 'UTC'
+    const tz = await getUserTimezone(req.userId!)
 
-    const where: any = {
+    const where: Prisma.TimeEntryWhereInput = {
       userId: req.userId!
     }
 
+    let range: { start: Date; end: Date } | null = null
     if (startDate && endDate) {
-      const startStr = startDate as string
-      const endStr = endDate as string
-      const isDateOnly = startStr.length === 10 && !startStr.includes('T') && endStr.length === 10 && !endStr.includes('T')
-      if (isDateOnly) {
-        const { start, end } = getDateRangeUtc(startStr, endStr, tz)
-        if (start.getTime() > end.getTime()) {
-          return res.status(400).json({ error: 'Start date must be before or equal to end date' })
-        }
-        where.clockIn = { gte: start, lte: end }
-      } else {
-        const start = new Date(startStr)
-        const end = new Date(endStr)
-        if (start.getTime() > end.getTime()) {
-          return res.status(400).json({ error: 'Start date must be before or equal to end date' })
-        }
-        where.clockIn = { gte: start, lte: end }
+      const parsed = parseDateRange(startDate, endDate, tz)
+      if ('error' in parsed) {
+        return res.status(400).json({ error: parsed.error })
       }
+      range = parsed
+      where.clockIn = { gte: parsed.start, lte: parsed.end }
     }
 
     const entries = await prisma.timeEntry.findMany({
@@ -531,23 +480,16 @@ router.get('/export', authenticate, async (req: AuthRequest, res) => {
     }
 
     let csv = 'Date Range\n'
-    if (startDate && endDate) {
-      const startStr = startDate as string
-      const endStr = endDate as string
-      const isDateOnly = startStr.length === 10 && !startStr.includes('T')
-      if (isDateOnly) {
-        const { start, end } = getDateRangeUtc(startStr, endStr, tz)
-        csv += `${formatInTimezone(start, tz, 'MMMM d, yyyy')} - ${formatInTimezone(end, tz, 'MMMM d, yyyy')}\n`
-      } else {
-        csv += `${formatInTimezone(new Date(startStr), tz)} - ${formatInTimezone(new Date(endStr), tz)}\n`
-      }
+    if (range) {
+      csv += isDateOnlyRange(startDate, endDate)
+        ? `${formatInTimezone(range.start, tz, 'MMMM d, yyyy')} - ${formatInTimezone(range.end, tz, 'MMMM d, yyyy')}\n`
+        : `${formatInTimezone(range.start, tz)} - ${formatInTimezone(range.end, tz)}\n`
     } else {
       csv += 'All Entries\n'
     }
     csv += '\n'
     csv += '"Client Name","Start Time","End Time","Break Time","Worked Hours","Rate/h","Amount","Note"\n'
 
-    const { getEffectiveBreakMinutes } = await import('../utils/breakMinutes')
     entries.forEach((entry) => {
       const clockInStr = entry.clockIn ? formatInTimezone(entry.clockIn, tz) : ''
       const clockOutStr = entry.clockOut ? formatInTimezone(entry.clockOut, tz) : 'Open'
@@ -575,7 +517,7 @@ router.get('/export', authenticate, async (req: AuthRequest, res) => {
     res.send(csv)
   } catch (error) {
     console.error('Export error:', error)
-    res.status(500).json({ error: 'Internal server error', message: error instanceof Error ? error.message : 'Unknown error' })
+    res.status(500).json({ error: 'Internal server error' })
   }
 })
 
@@ -583,21 +525,34 @@ router.get('/export', authenticate, async (req: AuthRequest, res) => {
 // IMPORTANT: This must be defined BEFORE /:id route, otherwise "all" will be treated as an ID
 router.delete('/all', authenticate, async (req: AuthRequest, res) => {
   try {
-    // Delete all entries for this user (breaks will be cascade deleted)
-    const result = await prisma.timeEntry.deleteMany({
-      where: {
-        userId: req.userId!
-      }
+    // Entries in submitted/approved/locked periods are kept, not deleted
+    const frozen = await getFrozenPeriods(req.userId!)
+    const where = { userId: req.userId!, ...excludeFrozenPeriods(frozen) }
+    const total = await prisma.timeEntry.count({ where: { userId: req.userId! } })
+
+    // Breaks are cascade deleted
+    const result = await prisma.timeEntry.deleteMany({ where })
+    const skippedLocked = total - result.count
+
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'TimeEntry',
+      action: 'time_entry.delete_all',
+      previousValues: { count: total },
+      newValues: { deletedCount: result.count, skippedLocked },
+      req,
     })
 
-    console.log(`Deleted all ${result.count} time entries for user ${req.userId}`)
-
-    // Return success even if no entries were found (count is 0)
-    res.json({ 
-      message: result.count === 0 
-        ? 'No time entries found to delete' 
-        : `Deleted all ${result.count} time entries`,
-      deletedCount: result.count
+    const lockedNote = skippedLocked > 0
+      ? ` ${skippedLocked} entr${skippedLocked === 1 ? 'y' : 'ies'} in submitted, approved or locked pay periods were kept.`
+      : ''
+    res.json({
+      message: (result.count === 0
+        ? 'No time entries found to delete.'
+        : `Deleted ${result.count} time entries.`) + lockedNote,
+      deletedCount: result.count,
+      skippedLocked,
     })
   } catch (error) {
     console.error('Delete all entries error:', error)
@@ -654,6 +609,14 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
     if (!existing) {
       return res.status(404).json({ error: 'Time entry not found' })
     }
+    // Block if the entry sits in a frozen period now, or would be moved into one
+    const periodBlock = await assertEditablePeriods(
+      req.userId!,
+      updateData.clockIn ? [existing.clockIn, updateData.clockIn] : [existing.clockIn]
+    )
+    if (periodBlock) {
+      return res.status(403).json({ error: periodBlock })
+    }
     if (updateData.clockOut === null) {
       const otherOpen = await prisma.timeEntry.findFirst({
         where: {
@@ -680,6 +643,21 @@ router.put('/:id', authenticate, async (req: AuthRequest, res) => {
         include: {
           breaks: true
         }
+      })
+      await writeAudit({
+        actor: req.auth,
+        targetUserId: req.userId,
+        entityType: 'TimeEntry',
+        entityId: entry.id,
+        action: 'time_entry.update',
+        previousValues: {
+          clockIn: existing.clockIn,
+          clockOut: existing.clockOut,
+          notes: existing.notes,
+          totalBreakMinutes: existing.totalBreakMinutes,
+        },
+        newValues: updateData,
+        req,
       })
       res.json(entry)
     } catch (dbError: unknown) {
@@ -713,11 +691,29 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res) => {
     if (!entry) {
       return res.status(404).json({ error: 'Time entry not found' })
     }
-    
+    const periodBlock = await assertEditablePeriod(req.userId!, entry.clockIn)
+    if (periodBlock) {
+      return res.status(403).json({ error: periodBlock })
+    }
+
     await prisma.timeEntry.delete({
       where: { id: req.params.id }
     })
-    
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'TimeEntry',
+      entityId: entry.id,
+      action: 'time_entry.delete',
+      previousValues: {
+        clockIn: entry.clockIn,
+        clockOut: entry.clockOut,
+        notes: entry.notes,
+        totalBreakMinutes: entry.totalBreakMinutes,
+      },
+      req,
+    })
+
     res.json({ message: 'Time entry deleted' })
   } catch (error) {
     console.error('Delete entry error:', error)
@@ -741,7 +737,11 @@ router.post('/:id/breaks', authenticate, async (req: AuthRequest, res) => {
     if (!entry) {
       return res.status(404).json({ error: 'Time entry not found' })
     }
-    
+    const periodBlock = await assertEditablePeriod(req.userId!, entry.clockIn)
+    if (periodBlock) {
+      return res.status(403).json({ error: periodBlock })
+    }
+
     let start = new Date(startTime)
     let end = endTime ? new Date(endTime) : null
 
@@ -775,36 +775,37 @@ router.post('/:id/breaks', authenticate, async (req: AuthRequest, res) => {
     // Normalize empty string notes to null
     const normalizedNotes = notes && notes.trim() ? notes.trim() : null
     
-    const breakEntry = await prisma.break.create({
-      data: {
-        timeEntryId: req.params.id,
-        breakType,
-        startTime: start,
-        endTime: end,
-        duration: breakDuration || 0,
-        notes: normalizedNotes
-      }
+    const breakEntry = await prisma.$transaction(async (tx) => {
+      const created = await tx.break.create({
+        data: {
+          timeEntryId: req.params.id,
+          breakType,
+          startTime: start,
+          endTime: end,
+          duration: breakDuration || 0,
+          notes: normalizedNotes
+        }
+      })
+      await syncEntryBreakTotal(tx, req.params.id)
+      return created
     })
     
-    // Update total break minutes on time entry
-    const allBreaks = await prisma.break.findMany({
-      where: { timeEntryId: req.params.id }
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'Break',
+      entityId: breakEntry.id,
+      action: 'break.create',
+      newValues: {
+        timeEntryId: breakEntry.timeEntryId,
+        breakType: breakEntry.breakType,
+        startTime: breakEntry.startTime,
+        endTime: breakEntry.endTime,
+        duration: breakEntry.duration,
+      },
+      req,
     })
-    
-    const totalBreakMinutes = allBreaks.reduce((total, b) => {
-      if (b.duration) return total + b.duration
-      if (b.endTime) {
-        const dur = Math.round((b.endTime.getTime() - b.startTime.getTime()) / 60000)
-        return total + dur
-      }
-      return total
-    }, 0)
-    
-    await prisma.timeEntry.update({
-      where: { id: req.params.id },
-      data: { totalBreakMinutes }
-    })
-    
+
     res.status(201).json(breakEntry)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -843,37 +844,46 @@ router.put('/breaks/:breakId', authenticate, async (req: AuthRequest, res) => {
     if (!breakEntry || breakEntry.timeEntry.userId !== req.userId) {
       return res.status(404).json({ error: 'Break not found' })
     }
-    
+    // A shift that is still open can always end its break (like clock-out);
+    // finished shifts in a frozen period cannot be changed.
+    if (breakEntry.timeEntry.clockOut) {
+      const periodBlock = await assertEditablePeriod(req.userId!, breakEntry.timeEntry.clockIn)
+      if (periodBlock) {
+        return res.status(403).json({ error: periodBlock })
+      }
+    }
+
     // Recalculate duration if endTime changed
     if (updateData.endTime !== undefined && updateData.endTime) {
       const start = updateData.startTime || breakEntry.startTime
       updateData.duration = Math.round((updateData.endTime.getTime() - start.getTime()) / 60000)
     }
     
-    const updated = await prisma.break.update({
-      where: { id: req.params.breakId },
-      data: updateData
+    const updated = await prisma.$transaction(async (tx) => {
+      const saved = await tx.break.update({
+        where: { id: req.params.breakId },
+        data: updateData
+      })
+      await syncEntryBreakTotal(tx, breakEntry.timeEntryId)
+      return saved
     })
     
-    // Update total break minutes on time entry
-    const allBreaks = await prisma.break.findMany({
-      where: { timeEntryId: breakEntry.timeEntryId }
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'Break',
+      entityId: updated.id,
+      action: 'break.update',
+      previousValues: {
+        breakType: breakEntry.breakType,
+        startTime: breakEntry.startTime,
+        endTime: breakEntry.endTime,
+        duration: breakEntry.duration,
+      },
+      newValues: updateData,
+      req,
     })
-    
-    const totalBreakMinutes = allBreaks.reduce((total, b) => {
-      if (b.duration) return total + b.duration
-      if (b.endTime) {
-        const dur = Math.round((b.endTime.getTime() - b.startTime.getTime()) / 60000)
-        return total + dur
-      }
-      return total
-    }, 0)
-    
-    await prisma.timeEntry.update({
-      where: { id: breakEntry.timeEntryId },
-      data: { totalBreakMinutes }
-    })
-    
+
     res.json(updated)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -897,30 +907,32 @@ router.delete('/breaks/:breakId', authenticate, async (req: AuthRequest, res) =>
     if (!breakEntry || breakEntry.timeEntry.userId !== req.userId) {
       return res.status(404).json({ error: 'Break not found' })
     }
-    
-    await prisma.break.delete({
-      where: { id: req.params.breakId }
+    const periodBlock = await assertEditablePeriod(req.userId!, breakEntry.timeEntry.clockIn)
+    if (periodBlock) {
+      return res.status(403).json({ error: periodBlock })
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.break.delete({ where: { id: req.params.breakId } })
+      await syncEntryBreakTotal(tx, breakEntry.timeEntryId)
     })
     
-    // Update total break minutes on time entry
-    const allBreaks = await prisma.break.findMany({
-      where: { timeEntryId: breakEntry.timeEntryId }
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'Break',
+      entityId: breakEntry.id,
+      action: 'break.delete',
+      previousValues: {
+        timeEntryId: breakEntry.timeEntryId,
+        breakType: breakEntry.breakType,
+        startTime: breakEntry.startTime,
+        endTime: breakEntry.endTime,
+        duration: breakEntry.duration,
+      },
+      req,
     })
-    
-    const totalBreakMinutes = allBreaks.reduce((total, b) => {
-      if (b.duration) return total + b.duration
-      if (b.endTime) {
-        const dur = Math.round((b.endTime.getTime() - b.startTime.getTime()) / 60000)
-        return total + dur
-      }
-      return total
-    }, 0)
-    
-    await prisma.timeEntry.update({
-      where: { id: breakEntry.timeEntryId },
-      data: { totalBreakMinutes }
-    })
-    
+
     res.json({ message: 'Break deleted' })
   } catch (error) {
     console.error('Delete break error:', error)
@@ -933,53 +945,37 @@ router.delete('/breaks/:breakId', authenticate, async (req: AuthRequest, res) =>
 router.post('/bulk-delete', authenticate, async (req: AuthRequest, res) => {
   try {
     const { startDate, endDate } = req.body
-    if (!startDate || !endDate) {
-      return res.status(400).json({ error: 'Start date and end date are required' })
+    const range = parseDateRange(startDate, endDate, await getUserTimezone(req.userId!))
+    if ('error' in range) {
+      return res.status(400).json({ error: range.error })
     }
+    const { start, end } = range
 
-    const user = await prisma.user.findUnique({
-      where: { id: req.userId! },
-      select: { timezone: true }
-    })
-    const tz = user?.timezone ?? 'UTC'
-
-    const startStr = String(startDate).trim()
-    const endStr = String(endDate).trim()
-    const isDateOnly = startStr.length === 10 && !startStr.includes('T') && endStr.length === 10 && !endStr.includes('T')
-
-    let start: Date
-    let end: Date
-    if (isDateOnly) {
-      const range = getDateRangeUtc(startStr, endStr, tz)
-      start = range.start
-      end = range.end
-    } else {
-      start = new Date(startDate)
-      end = new Date(endDate)
-      end.setHours(23, 59, 59, 999)
-    }
-
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      return res.status(400).json({ error: 'Invalid date format' })
-    }
-
-    if (start > end) {
-      return res.status(400).json({ error: 'Start date must be before end date' })
-    }
-
+    const inRange = { userId: req.userId!, clockIn: { gte: start, lte: end } }
+    const frozen = await getFrozenPeriods(req.userId!)
+    const total = await prisma.timeEntry.count({ where: inRange })
     const result = await prisma.timeEntry.deleteMany({
-      where: {
-        userId: req.userId!,
-        clockIn: {
-          gte: start,
-          lte: end
-        }
-      }
+      where: { ...inRange, ...excludeFrozenPeriods(frozen) }
+    })
+    const skippedLocked = total - result.count
+
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'TimeEntry',
+      action: 'time_entry.delete_bulk',
+      previousValues: { start, end, count: total },
+      newValues: { deletedCount: result.count, skippedLocked },
+      req,
     })
 
-    res.json({ 
-      message: `Deleted ${result.count} time entries`,
-      deletedCount: result.count
+    const lockedNote = skippedLocked > 0
+      ? ` ${skippedLocked} entr${skippedLocked === 1 ? 'y' : 'ies'} in submitted, approved or locked pay periods were kept.`
+      : ''
+    res.json({
+      message: `Deleted ${result.count} time entries.` + lockedNote,
+      deletedCount: result.count,
+      skippedLocked,
     })
   } catch (error) {
     console.error('Bulk delete error:', error)
@@ -988,5 +984,4 @@ router.post('/bulk-delete', authenticate, async (req: AuthRequest, res) => {
 })
 
 export default router
-
 

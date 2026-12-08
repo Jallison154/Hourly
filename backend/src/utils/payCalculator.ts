@@ -1,7 +1,5 @@
 import { calculateNetPay } from './taxCalculator'
-import { getWeekStartForDayUtc, toLocalDayKey, normalizeTimezone } from './timezone'
 import { mulHoursRate, roundMoney } from './money'
-import { workedHoursInRange, type BreakInterval } from './workedTime'
 
 export interface PayCalculation {
   regularHours: number
@@ -63,7 +61,8 @@ export function calculatePay(
   stateTaxRate?: number | null,
   filingStatus: 'single' | 'married' = 'single',
   overtimeThresholdHours: number = 40,
-  payPeriodType: string = 'weekly'
+  payPeriodType: string = 'weekly',
+  taxYear?: number | null
 ): PayCalculation {
   const threshold = overtimeThresholdHours > 0 ? overtimeThresholdHours : 40
   const weeksInPeriod = 52 / payPeriodsPerYear(payPeriodType)
@@ -76,89 +75,7 @@ export function calculatePay(
   const grossPay = roundMoney(regularPay + overtimePay)
 
   const annualGrossPay = grossPay * payPeriodsPerYear(payPeriodType)
-  const taxes = calculateNetPay(grossPay, annualGrossPay, state, stateTaxRate, filingStatus)
-
-  return {
-    regularHours,
-    overtimeHours,
-    regularPay,
-    overtimePay,
-    grossPay,
-    ...taxes,
-  }
-}
-
-export type PayEntry = {
-  clockIn: Date
-  clockOut: Date | null
-  totalBreakMinutes: number
-  breaks?: BreakInterval[]
-}
-
-/**
- * Calculate pay for multiple entries with weekly overtime tracking.
- */
-export function calculatePayForEntries(
-  entries: PayEntry[],
-  hourlyRate: number,
-  overtimeRate: number = 1.5,
-  state?: string | null,
-  stateTaxRate?: number | null,
-  filingStatus: 'single' | 'married' = 'single',
-  timezone?: string | null,
-  overtimeThresholdHours: number = 40,
-  workweekStartDay: number = 0,
-  payPeriodType: string = 'monthly'
-): PayCalculation {
-  const tz = normalizeTimezone(timezone ?? 'UTC')
-  const threshold = overtimeThresholdHours > 0 ? overtimeThresholdHours : 40
-  const startDay = ((workweekStartDay % 7) + 7) % 7
-  const weeks: { [key: string]: number } = {}
-
-  for (const entry of entries) {
-    if (!entry.clockOut) continue
-
-    const workedHours =
-      entry.breaks && entry.breaks.length > 0
-        ? workedHoursInRange({
-            clockIn: entry.clockIn,
-            clockOut: entry.clockOut,
-            rangeStart: entry.clockIn,
-            rangeEnd: entry.clockOut,
-            breaks: entry.breaks,
-            totalBreakMinutes: entry.totalBreakMinutes,
-          })
-        : (entry.clockOut.getTime() - entry.clockIn.getTime()) / (1000 * 60 * 60) -
-          entry.totalBreakMinutes / 60
-
-    const weekStart = getWeekStartForDayUtc(entry.clockIn, tz, startDay)
-    const weekKey = toLocalDayKey(weekStart, tz)
-    weeks[weekKey] = (weeks[weekKey] || 0) + Math.max(0, workedHours)
-  }
-
-  let regularPayCents = 0
-  let overtimePayCents = 0
-  let regularHours = 0
-  let overtimeHours = 0
-
-  for (const weekHours of Object.values(weeks)) {
-    if (weekHours <= threshold) {
-      regularHours += weekHours
-      regularPayCents += Math.round(mulHoursRate(weekHours, hourlyRate) * 100)
-    } else {
-      const ot = weekHours - threshold
-      regularHours += threshold
-      overtimeHours += ot
-      regularPayCents += Math.round(mulHoursRate(threshold, hourlyRate) * 100)
-      overtimePayCents += Math.round(mulHoursRate(ot, hourlyRate * overtimeRate) * 100)
-    }
-  }
-
-  const regularPay = roundMoney(regularPayCents / 100)
-  const overtimePay = roundMoney(overtimePayCents / 100)
-  const grossPay = roundMoney(regularPay + overtimePay)
-  const annualGrossPay = grossPay * payPeriodsPerYear(payPeriodType)
-  const taxes = calculateNetPay(grossPay, annualGrossPay, state, stateTaxRate, filingStatus)
+  const taxes = calculateNetPay(grossPay, annualGrossPay, state, stateTaxRate, filingStatus, taxYear)
 
   return {
     regularHours,
@@ -183,11 +100,56 @@ export interface PayableEntry {
   workedHours: number
 }
 
+/** One shift's share of its week: hours split at the OT threshold, in clock-in order. */
+export interface EntryPaySlice {
+  id: string
+  regularHours: number
+  overtimeHours: number
+  /** Earned pay for this shift (before taxes/adjustment). Shifts in a week add up to the week's earned gross. */
+  pay: number
+}
+
 export interface WeekPaySlice extends PayCalculation {
   weekNumber: number
   hoursInPeriod: number
   priorWeekHours: number
   entryIds: string[]
+  entries: EntryPaySlice[]
+}
+
+/**
+ * Split a week's in-period shifts at the overtime threshold in clock-in order.
+ * Prior-week hours fill the regular room first. The rounding remainder goes on the
+ * last shift so the shifts add up exactly to the week's regular + overtime pay.
+ */
+export function splitEntriesInWeek(
+  entries: Array<{ id: string; clockIn: Date; workedHours: number }>,
+  priorWeekHours: number,
+  threshold: number,
+  hourlyRate: number,
+  overtimeRate: number,
+  weekEarnedPay: number
+): EntryPaySlice[] {
+  const sorted = [...entries].sort((a, b) => a.clockIn.getTime() - b.clockIn.getTime())
+  let counted = Math.max(0, priorWeekHours)
+  const slices = sorted.map((entry) => {
+    const split = splitOvertimeHours(entry.workedHours, counted, threshold)
+    counted += Math.max(0, entry.workedHours)
+    const pay = roundMoney(
+      mulHoursRate(split.regularHours, hourlyRate) +
+        mulHoursRate(split.overtimeHours, hourlyRate * overtimeRate)
+    )
+    return { id: entry.id, ...split, pay }
+  })
+  if (slices.length > 0) {
+    const sum = roundMoney(slices.reduce((total, slice) => total + slice.pay, 0))
+    const drift = roundMoney(weekEarnedPay - sum)
+    if (drift !== 0) {
+      const last = slices[slices.length - 1]
+      last.pay = roundMoney(last.pay + drift)
+    }
+  }
+  return slices
 }
 
 function payFromHours(
@@ -226,6 +188,8 @@ export function summarizePayPeriod(input: {
   stateTaxRate?: number | null
   filingStatus?: 'single' | 'married'
   adjustment?: number
+  /** Tax table year. Defaults to the year the pay period ends (when the check is paid). */
+  taxYear?: number | null
 }): { period: PayCalculation; weeks: WeekPaySlice[] } {
   const overtimeRate = input.overtimeRate ?? 1.5
   const threshold = (input.overtimeThresholdHours ?? 40) > 0 ? (input.overtimeThresholdHours ?? 40) : 40
@@ -236,6 +200,7 @@ export function summarizePayPeriod(input: {
     let hoursInPeriod = 0
     let priorWeekHours = 0
     const entryIds: string[] = []
+    const inPeriodEntries: PayableEntry[] = []
 
     for (const entry of input.entries) {
       if (!entry.clockOut) continue
@@ -244,6 +209,7 @@ export function summarizePayPeriod(input: {
       if (inPeriod) {
         hoursInPeriod += Math.max(0, entry.workedHours)
         entryIds.push(entry.id)
+        inPeriodEntries.push(entry)
       } else if (entry.clockIn < input.periodStart) {
         priorWeekHours += Math.max(0, entry.workedHours)
       }
@@ -256,6 +222,14 @@ export function summarizePayPeriod(input: {
       hoursInPeriod,
       priorWeekHours,
       entryIds,
+      entries: splitEntriesInWeek(
+        inPeriodEntries,
+        priorWeekHours,
+        threshold,
+        input.hourlyRate,
+        overtimeRate,
+        pay.grossPay
+      ),
       ...pay,
     }
   })
@@ -271,7 +245,8 @@ export function summarizePayPeriod(input: {
     annualGrossPay,
     input.state,
     input.stateTaxRate,
-    filingStatus
+    filingStatus,
+    input.taxYear ?? input.periodEnd.getUTCFullYear()
   )
   const weekCount = slices.length
   let adjustmentAssigned = 0
