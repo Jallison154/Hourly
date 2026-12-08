@@ -257,14 +257,14 @@ export default function Dashboard() {
             </button>
           </div>
         </div>
-        <div className="min-w-0 w-full">
+        <div className="chart-themed min-w-0 w-full">
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="date" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
             <YAxis width={32} tick={{ fontSize: 11 }} />
-            <Tooltip />
-            <Bar dataKey="hours" fill="#3b82f6" />
+            <Tooltip formatter={(v) => [typeof v === 'number' ? v.toFixed(2) : v, 'Hours']} />
+            <Bar dataKey="hours" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
         </div>

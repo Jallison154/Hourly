@@ -50,6 +50,10 @@ export default {
           danger: 'rgb(var(--c-danger) / <alpha-value>)',
         },
       },
+      // Bare `border` / `divide-*` classes use the theme line colour, not Tailwind's gray-200
+      borderColor: {
+        DEFAULT: 'rgb(var(--c-line) / <alpha-value>)',
+      },
       borderRadius: {
         card: 'var(--radius-card)',
         panel: 'var(--radius-card)',

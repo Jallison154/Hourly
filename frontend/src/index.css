@@ -197,6 +197,21 @@ body {
   justify-content: center;
 }
 
+/* Recharts writes SVG presentation attributes; restyle them with tokens so charts follow the theme */
+.chart-themed .recharts-cartesian-grid line { stroke: rgb(var(--c-line)); }
+.chart-themed .recharts-cartesian-axis-line,
+.chart-themed .recharts-cartesian-axis-tick-line { stroke: rgb(var(--c-line-strong)); }
+.chart-themed .recharts-cartesian-axis-tick-value { fill: rgb(var(--c-ink-muted)); }
+.chart-themed .recharts-bar-rectangle path { fill: rgb(var(--c-accent)); }
+.chart-themed .recharts-tooltip-cursor { fill: rgb(var(--c-surface-3)); }
+.chart-themed .recharts-default-tooltip {
+  background-color: rgb(var(--c-surface)) !important;
+  border: 1px solid rgb(var(--c-line)) !important;
+  border-radius: 0.5rem;
+  color: rgb(var(--c-ink));
+}
+.chart-themed .recharts-tooltip-item { color: rgb(var(--c-ink)) !important; }
+
 /* Apply to authenticated page roots so the dock never covers controls */
 .page-with-nav {
   padding-bottom: var(--nav-clearance);

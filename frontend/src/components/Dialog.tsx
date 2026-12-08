@@ -41,11 +41,15 @@ export default function Dialog({
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (type === 'alert' || type === 'info')) onClose()
+      // Dismissing goes through onCancel so a pending showAlert() promise resolves
+      if (e.key === 'Escape' && (type === 'alert' || type === 'info')) {
+        onCancel?.()
+        onClose()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, type, onClose])
+  }, [open, type, onClose, onCancel])
 
   const handleConfirm = () => {
     if (onConfirm) onConfirm()
@@ -59,7 +63,7 @@ export default function Dialog({
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
-      if (type === 'alert' || type === 'info') onClose()
+      if (type === 'alert' || type === 'info') handleCancel()
     }
   }
 
@@ -99,7 +103,7 @@ export default function Dialog({
               <button
                 type="button"
                 aria-label="Close"
-                onClick={onClose}
+                onClick={handleCancel}
                 className="absolute right-3 top-3 rounded-lg p-2 text-ink-subtle hover:bg-surface-2 hover:text-ink-muted transition-colors"
               >
                 <XMarkIcon className="h-5 w-5" />
@@ -133,7 +137,7 @@ export default function Dialog({
               <Button
                 variant={confirmVariant}
                 size="md"
-                onClick={type === 'confirm' ? handleConfirm : onClose}
+                onClick={type === 'confirm' ? handleConfirm : handleCancel}
                 fullWidth
                 className="sm:!w-auto"
               >

@@ -200,8 +200,8 @@ export default function PaycheckCalculator() {
           >
             {/* Summary */}
             <div className="bg-surface rounded-lg shadow-lg p-6">
-              <div className="flex justify-between items-center mb-2">
-                <h2 className="text-2xl font-bold text-ink">
+              <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="text-xl font-bold text-ink sm:text-2xl">
                   Pay Summary
                 </h2>
                 {calculation.payPeriod && (
