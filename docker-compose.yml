@@ -1,0 +1,29 @@
+# Hourly for Docker / Portainer (Git stack).
+# Update: push to this branch, then "Pull and redeploy" in Portainer.
+# Set JWT_SECRET and ADMIN_PASSWORD in Portainer, never in this repo.
+# The database (prod.db) and its backups live in DATA_PATH on the host,
+# which must be writable by uid 1000.
+services:
+  backend:
+    build: ./backend
+    pull_policy: build
+    container_name: ${HOURLY_NAME:-hourly}-backend
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-0.0.0.0}:5000:5000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ characters)}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+    volumes:
+      - ${DATA_PATH:-/opt/hourly/data}:/data
+
+  frontend:
+    build: ./frontend
+    pull_policy: build
+    container_name: ${HOURLY_NAME:-hourly}-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${BIND_IP:-0.0.0.0}:5173:5173"
