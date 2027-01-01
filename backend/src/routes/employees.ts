@@ -1,7 +1,7 @@
 import express from 'express'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
-import { randomBytes, createHash } from 'crypto'
+import { randomBytes } from 'crypto'
 import prisma from '../utils/prisma'
 import {
   authenticate,
@@ -12,9 +12,29 @@ import {
 } from '../middleware/auth'
 import { ROLES, ROLE_VALUES } from '../constants/roles'
 import { writeAudit } from '../utils/audit'
-import { getOrCreateDefaultCompany } from '../utils/company'
+import { getOrCreateDefaultCompany, newUserDefaults } from '../utils/company'
+import { createInviteToken } from '../utils/invitations'
 
 const router = express.Router()
+
+const INVITE_DAYS = 7
+
+const newTemporaryPassword = () => randomBytes(9).toString('base64url') + 'Aa1!'
+
+/** A manager must be another active manager or admin in the same company. */
+async function isValidManager(managerId: string, companyId: string | null | undefined, employeeId?: string) {
+  if (managerId === employeeId) return false
+  const manager = await prisma.user.findFirst({
+    where: {
+      id: managerId,
+      companyId: companyId ?? undefined,
+      isActive: true,
+      role: { in: [ROLES.MANAGER, ROLES.ADMIN] },
+    },
+    select: { id: true },
+  })
+  return !!manager
+}
 
 const createEmployeeSchema = z.object({
   email: z.string().email(),
@@ -60,6 +80,8 @@ router.get('/', authenticate, requireManagerOrAdmin, async (req: AuthRequest, re
         hourlyRate: true,
         timezone: true,
         createdAt: true,
+        mustResetPassword: true,
+        needsSetup: true,
       },
       orderBy: { name: 'asc' },
     })
@@ -79,9 +101,14 @@ router.post('/', authenticate, requireAdmin, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: 'Unable to create account with that email' })
     }
 
-    const tempPassword = data.temporaryPassword || randomBytes(9).toString('base64url') + 'Aa1!'
+    if (data.managerId && !(await isValidManager(data.managerId, req.auth?.companyId))) {
+      return res.status(400).json({ error: 'Choose an active manager or administrator' })
+    }
+
+    const tempPassword = data.temporaryPassword || newTemporaryPassword()
     const user = await prisma.user.create({
       data: {
+        ...newUserDefaults(company),
         email,
         name: data.name,
         role: data.role,
@@ -90,6 +117,7 @@ router.post('/', authenticate, requireAdmin, async (req: AuthRequest, res) => {
         companyId: req.auth?.companyId ?? company.id,
         password: await bcrypt.hash(tempPassword, 10),
         mustResetPassword: true,
+        needsSetup: true,
         isActive: true,
       },
       select: {
@@ -170,11 +198,19 @@ router.patch('/:id', authenticate, requireAdmin, async (req: AuthRequest, res) =
       }
     }
 
+    const email = data.email?.toLowerCase().trim()
+    if (email && email !== existing.email && (await prisma.user.findUnique({ where: { email } }))) {
+      return res.status(400).json({ error: 'Another account already uses that email' })
+    }
+    if (data.managerId && !(await isValidManager(data.managerId, req.auth?.companyId, targetId))) {
+      return res.status(400).json({ error: 'Choose an active manager or administrator' })
+    }
+
     const updated = await prisma.user.update({
       where: { id: targetId },
       data: {
         ...data,
-        email: data.email ? data.email.toLowerCase().trim() : undefined,
+        email,
       },
       select: {
         id: true,
@@ -188,6 +224,11 @@ router.patch('/:id', authenticate, requireAdmin, async (req: AuthRequest, res) =
         mustResetPassword: true,
       },
     })
+
+    // Someone who no longer manages people shouldn't keep a team
+    if (existing.role !== ROLES.EMPLOYEE && updated.role === ROLES.EMPLOYEE) {
+      await prisma.user.updateMany({ where: { managerId: targetId }, data: { managerId: null } })
+    }
 
     await writeAudit({
       actor: req.auth,
@@ -223,13 +264,18 @@ router.post('/invite', authenticate, requireAdmin, async (req: AuthRequest, res)
     })
     const { email, role } = schema.parse(req.body)
     const company = await getOrCreateDefaultCompany()
-    const token = randomBytes(32).toString('hex')
-    const tokenHash = createHash('sha256').update(token).digest('hex')
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    const normalizedEmail = email.toLowerCase().trim()
+    if (await prisma.user.findUnique({ where: { email: normalizedEmail } })) {
+      return res.status(400).json({ error: 'Someone with that email already has an account' })
+    }
+    const { token, tokenHash } = createInviteToken()
+    const expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000)
 
+    // A new link replaces any earlier one for the same person
+    await prisma.invitation.deleteMany({ where: { email: normalizedEmail, acceptedAt: null } })
     await prisma.invitation.create({
       data: {
-        email: email.toLowerCase().trim(),
+        email: normalizedEmail,
         role,
         companyId: req.auth?.companyId ?? company.id,
         tokenHash,
@@ -242,7 +288,7 @@ router.post('/invite', authenticate, requireAdmin, async (req: AuthRequest, res)
       actor: req.auth,
       entityType: 'Invitation',
       action: 'invitation.create',
-      newValues: { email: email.toLowerCase().trim(), role },
+      newValues: { email: normalizedEmail, role },
       req,
     })
 
@@ -253,6 +299,76 @@ router.post('/invite', authenticate, requireAdmin, async (req: AuthRequest, res)
     })
   } catch (error) {
     if (error instanceof z.ZodError) return res.status(400).json({ error: error.errors })
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+/** Invites that can still be used */
+router.get('/invites', authenticate, requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const invites = await prisma.invitation.findMany({
+      where: {
+        companyId: req.auth?.companyId ?? undefined,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true, email: true, role: true, expiresAt: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    })
+    res.json({ invites })
+  } catch {
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+router.delete('/invites/:id', authenticate, requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const invite = await prisma.invitation.findFirst({
+      where: { id: req.params.id, companyId: req.auth?.companyId ?? undefined, acceptedAt: null },
+    })
+    if (!invite) return res.status(404).json({ error: 'That invite is no longer active' })
+    await prisma.invitation.delete({ where: { id: invite.id } })
+    await writeAudit({
+      actor: req.auth,
+      entityType: 'Invitation',
+      entityId: invite.id,
+      action: 'invitation.revoke',
+      previousValues: { email: invite.email, role: invite.role },
+      req,
+    })
+    res.json({ success: true })
+  } catch {
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+/** Replace a forgotten password with a temporary one, shown to the admin once */
+router.post('/:id/reset-password', authenticate, requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    if (req.params.id === req.auth?.id) {
+      return res.status(400).json({ error: 'Change your own password from your profile' })
+    }
+    const target = await prisma.user.findFirst({
+      where: { id: req.params.id, companyId: req.auth?.companyId ?? undefined },
+      select: { id: true },
+    })
+    if (!target) return res.status(404).json({ error: 'User not found' })
+
+    const temporaryPassword = newTemporaryPassword()
+    await prisma.user.update({
+      where: { id: target.id },
+      data: { password: await bcrypt.hash(temporaryPassword, 10), mustResetPassword: true },
+    })
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: target.id,
+      entityType: 'User',
+      entityId: target.id,
+      action: 'user.password_reset',
+      req,
+    })
+    res.json({ temporaryPassword })
+  } catch {
     res.status(500).json({ error: 'Internal server error' })
   }
 })

@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import Button from '../components/Button'
 import AuthLayout from '../components/AuthLayout'
 import { Notice } from '../components/ui'
+import { authAPI } from '../services/api'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -11,6 +12,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [canRegister, setCanRegister] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
 
@@ -24,6 +26,18 @@ export default function Login() {
       /* ignore storage errors */
     }
   }, [])
+
+  useEffect(() => {
+    authAPI
+      .status()
+      .then((status) => {
+        if (status.needsFirstUser) navigate('/register', { replace: true })
+        setCanRegister(status.registrationEnabled)
+      })
+      .catch(() => {
+        /* signing in still works without this */
+      })
+  }, [navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -62,12 +76,16 @@ export default function Login() {
       title="Welcome back"
       subtitle="Sign in to keep tracking your hours."
       footer={
-        <>
-          New to Hourly?{' '}
-          <Link to="/register" className="font-semibold text-accent-ink hover:underline">
-            Create an account
-          </Link>
-        </>
+        canRegister ? (
+          <>
+            New to Hourly?{' '}
+            <Link to="/register" className="font-semibold text-accent-ink hover:underline">
+              Create an account
+            </Link>
+          </>
+        ) : (
+          'Need an account or a new password? Ask your administrator.'
+        )
       }
     >
       {sessionExpiredMessage && (

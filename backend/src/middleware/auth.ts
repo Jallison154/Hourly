@@ -11,6 +11,7 @@ export interface AuthUser {
   companyId: string | null
   managerId: string | null
   isActive: boolean
+  mustResetPassword: boolean
 }
 
 export interface AuthRequest extends Request {
@@ -42,6 +43,7 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
       companyId: true,
       managerId: true,
       isActive: true,
+      mustResetPassword: true,
     },
   })
   if (!user || !isRole(user.role)) return null
@@ -52,8 +54,16 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
     companyId: user.companyId,
     managerId: user.managerId,
     isActive: user.isActive,
+    mustResetPassword: user.mustResetPassword,
   }
 }
+
+/** All a temporary password is good for: seeing who you are, replacing it, signing out. */
+const ALLOWED_WITH_TEMPORARY_PASSWORD = [
+  'GET /api/user/profile',
+  'POST /api/user/change-password',
+  'POST /api/auth/logout',
+]
 
 /** requireAuthenticatedUser — loads fresh role/isActive from DB */
 export const authenticate = async (
@@ -78,6 +88,14 @@ export const authenticate = async (
     }
     if (!auth.isActive) {
       return res.status(401).json({ error: 'Account is deactivated' })
+    }
+
+    const route = `${req.method} ${req.originalUrl.split('?')[0]}`
+    if (auth.mustResetPassword && !ALLOWED_WITH_TEMPORARY_PASSWORD.includes(route)) {
+      return res.status(403).json({
+        error: 'Choose a new password before continuing.',
+        code: 'PASSWORD_CHANGE_REQUIRED',
+      })
     }
 
     req.userId = auth.id

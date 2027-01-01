@@ -10,6 +10,8 @@ const rawSchema = z.object({
     .min(32, 'JWT_SECRET must be at least 32 characters (use: openssl rand -hex 32)'),
   ADMIN_PASSWORD: z.string().min(1).optional(),
   ADMIN_PASSWORD_HASH: z.string().min(1).optional(),
+  /** Account to promote at startup while no administrator exists */
+  ADMIN_EMAIL: z.string().optional(),
   PORT: z.coerce.number().int().positive().default(5000),
   HOST: z.string().min(1).default('0.0.0.0'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -64,6 +66,7 @@ export const env = {
   JWT_SECRET: data.JWT_SECRET,
   ADMIN_PASSWORD: data.ADMIN_PASSWORD,
   ADMIN_PASSWORD_HASH: data.ADMIN_PASSWORD_HASH,
+  ADMIN_EMAIL: data.ADMIN_EMAIL?.trim().toLowerCase() || undefined,
   PORT: data.PORT,
   HOST: data.HOST,
   NODE_ENV: data.NODE_ENV,

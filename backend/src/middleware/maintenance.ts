@@ -6,6 +6,7 @@ import { getCompanyForUser } from '../utils/company'
 const ALLOWED_DURING_MAINTENANCE = [
   '/api/health',
   '/api/auth/login',
+  '/api/auth/status',
   '/api/auth/logout',
   '/api/auth/bootstrap-admin',
   '/api/time-entries/clock-out',

@@ -11,6 +11,8 @@ import PaycheckCalculator from './pages/PaycheckCalculator'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Admin from './pages/Admin'
+import Users from './pages/Users'
+import Setup from './pages/Setup'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import TopBrandBar from './components/TopBrandBar'
 import AppBottomNav from './components/AppBottomNav'
@@ -32,6 +34,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
 
   if (loading) return <LoadingScreen />
+  if (user?.mustResetPassword || user?.needsSetup) return <Navigate to="/setup" replace />
 
   return user ? (
     <div className="min-h-screen overflow-x-hidden bg-okami-bg">
@@ -44,6 +47,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   ) : (
     <Navigate to="/login" replace />
   )
+}
+
+/** Full-screen wizard: signed-in people only, and only while there is something to set up. */
+function SetupRoute() {
+  const { user, loading } = useAuth()
+
+  if (loading) return <LoadingScreen />
+  if (!user) return <Navigate to="/login" replace />
+  if (!user.mustResetPassword && !user.needsSetup) return <Navigate to="/" replace />
+  return <Setup />
 }
 
 function RoleRoute({
@@ -69,6 +82,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/setup" element={<SetupRoute />} />
 
       {/* Clock remains the default landing page after login */}
       <Route path="/" element={<ProtectedRoute><ClockInOut /></ProtectedRoute>} />
@@ -93,6 +107,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <RoleRoute roles={['ADMIN', 'MANAGER']}>
               <Admin />
+            </RoleRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute>
+            <RoleRoute roles={['ADMIN']}>
+              <Users />
             </RoleRoute>
           </ProtectedRoute>
         }

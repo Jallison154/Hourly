@@ -47,6 +47,7 @@ model User {
   companyId              String?
   managerId              String?
   mustResetPassword      Boolean   @default(false)
+  needsSetup             Boolean   @default(false) // show the setup wizard at next sign-in
   hourlyRate             Float     @default(0)
   overtimeRate           Float     @default(1.5)
   overtimeThresholdHours Float     @default(40)

@@ -1,3 +1,4 @@
+import type { Company } from '@prisma/client'
 import prisma from './prisma'
 
 const DEFAULT_COMPANY_ID = 'default-company'
@@ -22,4 +23,16 @@ export async function getCompanyForUser(companyId: string | null | undefined) {
     if (c) return c
   }
   return getOrCreateDefaultCompany()
+}
+
+/** Starting work and pay settings for a new account, taken from the company defaults. */
+export function newUserDefaults(company: Company) {
+  return {
+    timezone: company.timezone,
+    payPeriodType: company.defaultPayPeriodType,
+    payPeriodEndDay: company.payPeriodEndDay,
+    workweekStartDay: company.workWeekStartDay,
+    overtimeRate: company.overtimeMultiplier,
+    overtimeThresholdHours: company.overtimeThresholdMinutes / 60,
+  }
 }

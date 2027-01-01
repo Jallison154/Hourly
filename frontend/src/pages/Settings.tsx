@@ -5,7 +5,6 @@ import {
   AdjustmentsHorizontalIcon,
   BanknotesIcon,
   DevicePhoneMobileIcon,
-  UsersIcon,
   BuildingOffice2Icon,
   ChevronRightIcon,
   ArrowRightOnRectangleIcon,
@@ -19,7 +18,7 @@ import Dialog from '../components/Dialog'
 import PullToRefresh from '../components/PullToRefresh'
 import { timeEntriesAPI } from '../services/api'
 
-const APP_VERSION = '1.2.0'
+const APP_VERSION = '1.3.0'
 
 type SettingsLink = {
   to: string
@@ -219,21 +218,18 @@ export default function Settings() {
             </Section>
 
             {isManager && (
-              <Section title="Manager tools" icon={UsersIcon}>
+              <Section title={isAdmin ? 'Administration' : 'Manager tools'} icon={BuildingOffice2Icon}>
+                {isAdmin && (
+                  <Row
+                    to="/admin/users"
+                    label="Users"
+                    description="Invite people, change roles, reset passwords"
+                  />
+                )}
                 <Row
                   to="/admin"
                   label="Team dashboard"
                   description="Who is in, on break, or in overtime"
-                />
-              </Section>
-            )}
-
-            {isAdmin && (
-              <Section title="Administration" icon={BuildingOffice2Icon}>
-                <Row
-                  to="/admin"
-                  label="Team"
-                  description="People, roles, and who is clocked in"
                 />
               </Section>
             )}
