@@ -46,6 +46,12 @@ const getApiUrl = () => {
       return apiUrl
     }
     
+    // Served over HTTPS (Cloudflare Tunnel or another reverse proxy): port 5000 isn't
+    // exposed there, so use the same-origin /api path that nginx forwards to the backend
+    if (protocol === 'https:') {
+      return '/api'
+    }
+
     // If accessing from a mobile device or remote IP, use the hostname (server IP)
     // Always use port 5000 for the backend API
     if (hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '') {
