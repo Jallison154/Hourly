@@ -13,6 +13,7 @@ import { timeEntriesAPI } from '../services/api'
 import { useAuth } from '../hooks/useAuth'
 import { useDialog } from '../hooks/useDialog'
 import { useNow, formatClock } from '../hooks/useNow'
+import { formatCurrency } from '../utils/date'
 import type { TimeEntry } from '../types'
 
 const BREAK_PRESETS = [
@@ -20,6 +21,9 @@ const BREAK_PRESETS = [
   { minutes: 30, label: '30 min' },
   { minutes: 60, label: '1 hour' },
 ]
+
+/** Same limit the server uses to flag a long shift. */
+const LONG_SHIFT_HOURS = 12
 
 function errorMessage(error: unknown, fallback: string) {
   const e = error as { response?: { data?: { error?: unknown }; status?: number } }
@@ -84,6 +88,32 @@ export default function ClockInOut() {
     } finally {
       setBusy(null)
     }
+  }
+
+  // A shift this long usually means someone forgot to clock out
+  const startClockOut = async () => {
+    if (!entry) return
+    const clockIn = new Date(entry.clockIn)
+    const hours = ((customTimeOpen ? customTime : new Date()).getTime() - clockIn.getTime()) / 3_600_000
+    if (hours > LONG_SHIFT_HOURS) {
+      const keep = await showConfirm(
+        'Did you forget to clock out?',
+        `This would record a ${Math.floor(hours)}-hour shift, starting ${clockIn.toLocaleString(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })}.`,
+        'Hours are right',
+        'Change finish time'
+      )
+      if (!keep) {
+        if (!customTimeOpen) {
+          setCustomTime(new Date(clockIn.getTime() + 8 * 3_600_000))
+          setCustomTimeOpen(true)
+        }
+        return
+      }
+    }
+    setBreakSheetOpen(true)
   }
 
   const finishClockOut = async (minutes: number | null) => {
@@ -186,7 +216,7 @@ export default function ClockInOut() {
 
               {isClockedIn && (
                 <div className="mb-3 grid grid-cols-2 gap-3 rounded-xl bg-okami-subtle/70 px-4 py-3">
-                  <Stat size="sm" label="Earned so far" value={`$${earnings.toFixed(2)}`} tone="accent" />
+                  <Stat size="sm" label="Earned so far" value={formatCurrency(earnings)} tone="accent" />
                   <Stat
                     size="sm"
                     label="Breaks"
@@ -220,7 +250,7 @@ export default function ClockInOut() {
                   size="lg"
                   fullWidth
                   loading={busy === 'out'}
-                  onClick={() => setBreakSheetOpen(true)}
+                  onClick={startClockOut}
                 >
                   {busy === 'out'
                     ? 'Clocking out…'

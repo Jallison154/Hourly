@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { XMarkIcon } from '@heroicons/react/24/outline'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 
 interface SheetProps {
   open: boolean
@@ -17,20 +18,14 @@ interface SheetProps {
  * visible viewport, and scrolls its body instead of the page behind it.
  */
 export default function Sheet({ open, onClose, title, children, wide = false }: SheetProps) {
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  useEscapeKey(open, onClose)
 
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current()
-    }
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
     }
   }, [open])
 

@@ -163,9 +163,21 @@ export default function Timesheet() {
   }
 
   const startCreate = () => {
-    const start = new Date()
-    const end = new Date(start.getTime() + 8 * 3_600_000)
+    // Start from 8 hours that are already worked: ending now, or on the last day of a past period
+    const end = new Date()
+    if (selected && !isCurrent) {
+      const last = new Date(selected.end)
+      end.setFullYear(last.getFullYear(), last.getMonth(), last.getDate())
+      end.setHours(17, 0, 0, 0)
+    }
+    const start = new Date(end.getTime() - 8 * 3_600_000)
     setEditing({ id: 'new', clockIn: start.toISOString(), clockOut: end.toISOString(), notes: null })
+  }
+
+  const closeEditor = () => {
+    // Breaks save as soon as they are added or removed, so refresh even without "Save changes"
+    if (editing && !creating) reloadAll(true)
+    setEditing(null)
   }
 
   const startEdit = async (entry: EditableEntry) => {
@@ -381,7 +393,7 @@ export default function Timesheet() {
         )}
       </Page>
 
-      <Sheet open={!!editing} title={creating ? 'Add a shift' : 'Edit shift'} onClose={() => setEditing(null)}>
+      <Sheet open={!!editing} title={creating ? 'Add a shift' : 'Edit shift'} onClose={closeEditor}>
         {editing && (
           <EditEntryForm
             key={editing.id + (editing.breaks ? ':full' : '')}
@@ -389,7 +401,7 @@ export default function Timesheet() {
             timeZone={tz}
             isCreating={creating}
             onSave={saveEdit}
-            onCancel={() => setEditing(null)}
+            onCancel={closeEditor}
             onDelete={creating ? undefined : () => deleteEntry(editing.id)}
           />
         )}

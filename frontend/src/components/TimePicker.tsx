@@ -7,6 +7,7 @@ import {
   fromLocalDateAndTime,
 } from '../utils/date'
 import Button from './Button'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 
 interface TimePickerProps {
   value: Date
@@ -20,17 +21,14 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
   const [time, setTime] = useState(() => toLocalTimeInputValue(value))
   const headingId = useRef(`time-picker-${Math.random().toString(36).slice(2, 9)}`).current
 
+  useEscapeKey(isOpen, () => setIsOpen(false))
+
   useEffect(() => {
     if (!isOpen) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
     }
   }, [isOpen])
 

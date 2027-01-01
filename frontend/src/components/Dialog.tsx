@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import Button from './Button'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 
 interface DialogProps {
   open: boolean
@@ -28,24 +29,17 @@ export default function Dialog({
   onCancel,
 }: DialogProps) {
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = 'unset'
-    }
+    if (!open) return
+    // Restore what was there before: a sheet underneath may still need the page locked
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     return () => {
-      document.body.style.overflow = 'unset'
+      document.body.style.overflow = prev
     }
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (type === 'alert' || type === 'info')) onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, type, onClose])
+  // Escape always takes the safe way out: it dismisses, and never confirms
+  useEscapeKey(open, () => (type === 'confirm' ? handleCancel() : onClose()))
 
   const handleConfirm = () => {
     if (onConfirm) onConfirm()
