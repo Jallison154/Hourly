@@ -5,7 +5,7 @@ import prisma from '../utils/prisma'
 import { signAccessToken } from '../middleware/auth'
 import { ROLES } from '../constants/roles'
 import { getOrCreateDefaultCompany } from '../utils/company'
-import { LATEST_TAX_YEAR } from '../tax/tables'
+import { resolveTaxYear } from '../tax/tables'
 
 describe('GET /api/paycheck/tax-table', () => {
   let userId: string
@@ -30,10 +30,10 @@ describe('GET /api/paycheck/tax-table', () => {
     await prisma.user.delete({ where: { id: userId } })
   })
 
-  it('returns the latest table by default', async () => {
+  it('returns the table for the current year by default', async () => {
     const res = await request(app).get('/api/paycheck/tax-table').set('Authorization', `Bearer ${token}`)
     expect(res.status).toBe(200)
-    expect(res.body.year).toBe(LATEST_TAX_YEAR)
+    expect(res.body.year).toBe(resolveTaxYear())
     expect(res.body.federalStandardDeduction.single).toBeGreaterThan(0)
     expect(res.body.socialSecurityWageBase).toBeGreaterThan(0)
   })
@@ -44,6 +44,19 @@ describe('GET /api/paycheck/tax-table', () => {
     expect(ok.body.federalStandardDeduction.single).toBe(14600)
     const bad = await request(app).get('/api/paycheck/tax-table?year=abc').set('Authorization', `Bearer ${token}`)
     expect(bad.status).toBe(400)
+  })
+
+  it('returns the 2027 figures', async () => {
+    const res = await request(app).get('/api/paycheck/tax-table?year=2027').set('Authorization', `Bearer ${token}`)
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({
+      year: 2027,
+      federalStandardDeduction: { single: 16600, married: 33200 },
+      socialSecurityRate: 0.062,
+      socialSecurityWageBase: 192300,
+      medicareRate: 0.0145,
+      montana: { threshold: { single: 65000, married: 130000 }, lowerRate: 0.047, upperRate: 0.054 },
+    })
   })
 
   it('also accepts numeric what-if query params on /estimate', async () => {

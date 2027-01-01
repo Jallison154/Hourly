@@ -3,11 +3,13 @@
  *
  * Sources:
  * - Federal brackets / standard deduction: IRS (Rev. Proc. 2023-34 for 2024; 2025 tables as amended
- *   by the One Big Beautiful Bill; Rev. Proc. 2025-32 for 2026).
- * - Social Security wage base: SSA "Contribution and Benefit Base".
+ *   by the One Big Beautiful Bill; Rev. Proc. 2025-32 for 2026; Rev. Proc. 2026-35 for 2027).
+ * - Social Security wage base: SSA "Contribution and Benefit Base" (2027: 91 FR 67380, Oct 26 2026,
+ *   doc. 2026-21796). Social Security and Medicare rates: IRS Tax Topic 751.
  * - Montana: MT Department of Revenue. Since tax year 2024 Montana taxable income starts from
  *   federal taxable income, so there is no separate Montana standard deduction — the federal
- *   one applies. 2026 rates/thresholds from HB 337 (2025).
+ *   one applies. 2026 and 2027 rates/thresholds from HB 337 (2025), which sets both years'
+ *   thresholds directly; inflation indexing resumes with tax year 2028.
  *
  * To add a year: copy the latest entry, update the numbers, and the calculator picks it up.
  */
@@ -91,6 +93,17 @@ export const TAX_TABLES: Record<number, TaxYearTable> = {
     },
     fica: { socialSecurityWageBase: 184500, ...FICA_RATES },
     montana: { threshold: { single: 47500, married: 95000 }, lowerRate: 0.047, upperRate: 0.0565 },
+  },
+  2027: {
+    federal: {
+      standardDeduction: { single: 16600, married: 33200 },
+      brackets: {
+        single: brackets([12800, 52025, 109125, 208325, 264550, 661375], FEDERAL_RATES),
+        married: brackets([25600, 104050, 218250, 416650, 529100, 793650], FEDERAL_RATES),
+      },
+    },
+    fica: { socialSecurityWageBase: 192300, ...FICA_RATES },
+    montana: { threshold: { single: 65000, married: 130000 }, lowerRate: 0.047, upperRate: 0.054 },
   },
 }
 
