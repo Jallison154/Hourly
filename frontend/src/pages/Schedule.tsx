@@ -5,6 +5,7 @@ import { useDialog } from '../hooks/useDialog'
 import Dialog from '../components/Dialog'
 import Button from '../components/Button'
 import PullToRefresh from '../components/PullToRefresh'
+import { PageSkeleton } from '../components/ui'
 import { userAPI } from '../services/api'
 import type { WeeklySchedule } from '../types'
 import { formatCurrency, formatHours } from '../utils/date'
@@ -121,24 +122,22 @@ export default function Schedule() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-gray-600 dark:text-gray-400">Loading...</div>
-      </div>
+      <PageSkeleton />
     )
   }
 
   return (
     <PullToRefresh onRefresh={loadSchedule}>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 page-with-nav">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-5 page-with-nav sm:px-6 sm:pt-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+          <h1 className="font-display text-2xl font-bold text-okami-text sm:text-3xl">
             Weekly Schedule
           </h1>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
+          <p className="mt-2 text-okami-muted">
             Set your estimated hours for each day of the week to help plan your work schedule.
           </p>
         </motion.div>
@@ -147,12 +146,12 @@ export default function Schedule() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6"
+          className="rounded-panel border border-okami-border bg-okami-panel shadow-panel p-4 sm:p-5"
         >
           <div className="space-y-4">
             {(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const).map((day) => (
-              <div key={day} className="flex items-center justify-between py-3 border-b border-gray-200 dark:border-gray-700 last:border-0">
-                <label className="flex-1 text-base font-medium text-gray-700 dark:text-gray-300 capitalize">
+              <div key={day} className="flex items-center justify-between py-3 border-b border-okami-border last:border-0">
+                <label className="flex-1 text-base font-medium text-okami-text capitalize">
                   {day}
                 </label>
                 <div className="flex items-center space-x-3">
@@ -168,38 +167,38 @@ export default function Schedule() {
                       setScheduleDisplay({ ...scheduleDisplay, [day]: formatted })
                       setSchedule({ ...schedule, [day]: decimal })
                     }}
-                    className="w-28 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-lg"
+                    className="w-28 px-4 py-2 border border-okami-border rounded-lg bg-okami-panel text-okami-text focus:ring-2 focus:ring-okami-accent/40 focus:border-okami-accent text-center text-lg"
                   />
-                  <span className="text-sm text-gray-600 dark:text-gray-400 w-10">hours</span>
+                  <span className="text-sm text-okami-muted w-10">hours</span>
                 </div>
               </div>
             ))}
             
-            <div className="pt-6 mt-6 border-t border-gray-200 dark:border-gray-700">
+            <div className="pt-6 mt-6 border-t border-okami-border">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                <div className="bg-okami-accent/10 rounded-xl p-4">
+                  <div className="text-sm font-medium text-okami-muted mb-1">
                     Total Weekly Hours
                   </div>
-                  <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                  <div className="text-2xl font-bold text-okami-accent">
                     {getTotalWeeklyHoursDisplay()}
                   </div>
                 </div>
                 {user?.hourlyRate && getTotalWeeklyHours() > 0 && (
                   <>
-                    <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
-                      <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    <div className="bg-okami-success/10 rounded-xl p-4">
+                      <div className="text-sm font-medium text-okami-muted mb-1">
                         Estimated Weekly Pay
                       </div>
-                      <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+                      <div className="text-2xl font-bold text-okami-success">
                         {formatCurrency(getTotalWeeklyHours() * user.hourlyRate)}
                       </div>
                     </div>
-                    <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-4">
-                      <div className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+                    <div className="bg-okami-accent/10 rounded-xl p-4">
+                      <div className="text-sm font-medium text-okami-muted mb-1">
                         Estimated Monthly Pay
                       </div>
-                      <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                      <div className="text-2xl font-bold text-okami-accent">
                         {formatCurrency(getTotalWeeklyHours() * 4.33 * user.hourlyRate)}
                       </div>
                     </div>
@@ -215,7 +214,7 @@ export default function Schedule() {
               fullWidth
               loading={saving}
               onClick={handleSaveSchedule}
-              className="mt-6 shadow-lg"
+              className="mt-6"
             >
               {saving ? 'Saving...' : 'Save Schedule'}
             </Button>

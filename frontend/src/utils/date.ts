@@ -78,8 +78,10 @@ export function formatTime(date: DateInput, timeZone?: string | null): string {
 }
 
 export function formatHours(hours: number): string {
-  const h = Math.floor(hours)
-  const m = Math.round((hours - h) * 60)
+  // Round total minutes first so 19.995h shows 20:00, not 19:60
+  const total = Math.round(hours * 60)
+  const h = Math.floor(total / 60)
+  const m = total - h * 60
   return `${h}:${m.toString().padStart(2, '0')}`
 }
 

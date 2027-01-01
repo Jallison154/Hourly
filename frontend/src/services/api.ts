@@ -252,6 +252,10 @@ export const userAPI = {
 }
 
 // Time Entries API
+/** Lets the nav and top bar refresh clock status right away instead of on their next poll. */
+export const CLOCK_CHANGE_EVENT = 'hourly:clock-change'
+const notifyClockChange = () => window.dispatchEvent(new Event(CLOCK_CHANGE_EVENT))
+
 export const timeEntriesAPI = {
   getStatus: async () => {
     const { data } = await api.get('/time-entries/status')
@@ -260,11 +264,13 @@ export const timeEntriesAPI = {
   
   clockIn: async (clockInTime?: string): Promise<TimeEntry> => {
     const { data } = await api.post('/time-entries/clock-in', { clockInTime })
+    notifyClockChange()
     return data
   },
   
   clockOut: async (clockOutTime?: string, breakMinutes?: number): Promise<TimeEntry | null> => {
     const { data } = await api.post('/time-entries/clock-out', { clockOutTime, breakMinutes })
+    notifyClockChange()
     return data
   },
   
@@ -303,9 +309,10 @@ export const timeEntriesAPI = {
   
   deleteEntry: async (id: string): Promise<void> => {
     await api.delete(`/time-entries/${id}`)
+    notifyClockChange()
   },
   
-  deleteAllEntries: async (): Promise<{ message: string; deletedCount: number }> => {
+  deleteAllEntries: async (): Promise<{ message: string; deletedCount: number; skippedLocked?: number }> => {
     const { data } = await api.delete('/time-entries/all')
     return data
   },
@@ -318,6 +325,7 @@ export const timeEntriesAPI = {
     notes?: string
   }): Promise<Break> => {
     const { data } = await api.post(`/time-entries/${entryId}/breaks`, breakData)
+    notifyClockChange()
     return data
   },
   
@@ -329,14 +337,16 @@ export const timeEntriesAPI = {
     notes?: string | null
   }): Promise<Break> => {
     const { data } = await api.put(`/time-entries/breaks/${breakId}`, updates)
+    notifyClockChange()
     return data
   },
   
   deleteBreak: async (breakId: string): Promise<void> => {
     await api.delete(`/time-entries/breaks/${breakId}`)
+    notifyClockChange()
   },
   
-  deleteBulk: async (startDate: string, endDate: string): Promise<{ deletedCount: number; message: string }> => {
+  deleteBulk: async (startDate: string, endDate: string): Promise<{ deletedCount: number; message: string; skippedLocked?: number }> => {
     // Use POST instead of DELETE since some browsers/proxies don't support DELETE with body
     const { data } = await api.post('/time-entries/bulk-delete', {
       startDate,
@@ -424,7 +434,22 @@ export const paycheckAPI = {
     if (endDate) queryParams.endDate = endDate
     const { data } = await api.get('/paycheck/estimate', { params: queryParams })
     return data
-  }
+  },
+
+  /** Summary of the tax table estimates use (defaults to the current year) */
+  getTaxTable: async (year?: number): Promise<TaxTableSummary> => {
+    const { data } = await api.get('/paycheck/tax-table', { params: year ? { year } : undefined })
+    return data
+  },
+}
+
+export interface TaxTableSummary {
+  year: number
+  federalStandardDeduction: { single: number; married: number }
+  socialSecurityRate: number
+  socialSecurityWageBase: number
+  medicareRate: number
+  montana: { threshold: { single: number; married: number }; lowerRate: number; upperRate: number }
 }
 
 // Metrics API

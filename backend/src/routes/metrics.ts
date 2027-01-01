@@ -134,6 +134,7 @@ router.get('/', authenticate, async (req: AuthRequest, res) => {
       state: user.state,
       stateTaxRate: user.stateTaxRate,
       filingStatus,
+      timezone: tz,
       adjustment: user.paycheckAdjustment || 0,
     })
     const payCalculation = paySummary.period

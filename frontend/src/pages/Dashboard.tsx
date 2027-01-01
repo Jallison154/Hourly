@@ -6,6 +6,7 @@ import { formatCurrency, formatHours } from '../utils/date'
 import type { Metrics } from '../types'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import PullToRefresh from '../components/PullToRefresh'
+import { PageSkeleton, Segmented } from '../components/ui'
 
 export default function Dashboard() {
   const [metrics, setMetrics] = useState<Metrics | null>(null)
@@ -30,16 +31,14 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-gray-600 dark:text-gray-400">Loading...</div>
-      </div>
+      <PageSkeleton />
     )
   }
 
   if (!metrics) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-red-600">Failed to load metrics</div>
+        <div className="text-okami-danger">Failed to load metrics</div>
       </div>
     )
   }
@@ -83,7 +82,7 @@ export default function Dashboard() {
 
   return (
     <PullToRefresh onRefresh={loadMetrics}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 page-with-nav">
+      <div className="mx-auto w-full max-w-5xl px-4 pt-5 page-with-nav sm:px-6 sm:pt-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -92,7 +91,7 @@ export default function Dashboard() {
         <Link to="/home" className="text-sm font-medium text-okami-accent">
           ← Home
         </Link>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+        <h1 className="mt-1 font-display text-2xl font-bold text-okami-text sm:text-3xl">
           Detailed metrics
         </h1>
       </motion.div>
@@ -101,40 +100,40 @@ export default function Dashboard() {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6"
+        className="rounded-panel border border-okami-border bg-okami-panel shadow-panel p-4 sm:p-5 mb-6"
       >
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           <div>
-            <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Hours</div>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+            <div className="text-sm font-medium text-okami-muted">Total Hours</div>
+            <div className="text-2xl font-bold text-okami-text mt-1">
               {formatHours(metrics.currentPeriod.totalHours)}
             </div>
             {metrics.currentPeriod.overtimeHours > 0 && (
-              <div className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+              <div className="text-xs text-okami-warning mt-1">
                 {formatHours(metrics.currentPeriod.overtimeHours)} overtime
               </div>
             )}
           </div>
           <div>
-            <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Gross Pay</div>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+            <div className="text-sm font-medium text-okami-muted">Gross Pay</div>
+            <div className="text-2xl font-bold text-okami-text mt-1">
               {formatCurrency(metrics.currentPeriod.grossPay)}
             </div>
             {metrics.currentPeriod.overtimePay > 0 && (
-              <div className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+              <div className="text-xs text-okami-warning mt-1">
                 +{formatCurrency(metrics.currentPeriod.overtimePay)} OT
               </div>
             )}
           </div>
           <div>
-            <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Net Pay</div>
-            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+            <div className="text-sm font-medium text-okami-muted">Net Pay</div>
+            <div className="text-2xl font-bold text-okami-accent mt-1">
               {formatCurrency(metrics.currentPeriod.netPay)}
             </div>
           </div>
           <div>
-            <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Avg Hours/Day</div>
-            <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+            <div className="text-sm font-medium text-okami-muted">Avg Hours/Day</div>
+            <div className="text-2xl font-bold text-okami-text mt-1">
               {formatHours(metrics.currentPeriod.avgHoursPerDay)}
             </div>
           </div>
@@ -146,67 +145,67 @@ export default function Dashboard() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6"
+        className="rounded-panel border border-okami-border bg-okami-panel shadow-panel p-4 sm:p-5 mb-6"
       >
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+        <h2 className="text-xl font-semibold text-okami-text mb-4">
           Pay Breakdown
         </h2>
         <div className="space-y-4">
           <div className="flex justify-between">
-            <span className="text-gray-600 dark:text-gray-400">Regular Hours</span>
-            <span className="font-semibold text-gray-900 dark:text-white">
+            <span className="text-okami-muted">Regular Hours</span>
+            <span className="font-semibold text-okami-text">
               {formatHours(metrics.currentPeriod.regularHours)}
             </span>
           </div>
           {metrics.currentPeriod.overtimeHours > 0 && (
-            <div className="flex justify-between border-l-4 border-orange-500 pl-3">
-              <span className="text-orange-600 dark:text-orange-400 font-medium">Overtime Hours (1.5x)</span>
-              <span className="font-semibold text-orange-600 dark:text-orange-400">
+            <div className="flex justify-between border-l-4 border-okami-warning pl-3">
+              <span className="text-okami-warning font-medium">Overtime Hours (1.5x)</span>
+              <span className="font-semibold text-okami-warning">
                 {formatHours(metrics.currentPeriod.overtimeHours)}
               </span>
             </div>
           )}
           <div className="flex justify-between">
-            <span className="text-gray-600 dark:text-gray-400">Regular Pay</span>
-            <span className="font-semibold text-gray-900 dark:text-white">
+            <span className="text-okami-muted">Regular Pay</span>
+            <span className="font-semibold text-okami-text">
               {formatCurrency(metrics.currentPeriod.regularPay)}
             </span>
           </div>
           {metrics.currentPeriod.overtimePay > 0 && (
-            <div className="flex justify-between border-l-4 border-orange-500 pl-3">
-              <span className="text-orange-600 dark:text-orange-400 font-medium">Overtime Pay (1.5x rate)</span>
-              <span className="font-semibold text-orange-600 dark:text-orange-400">
+            <div className="flex justify-between border-l-4 border-okami-warning pl-3">
+              <span className="text-okami-warning font-medium">Overtime Pay (1.5x rate)</span>
+              <span className="font-semibold text-okami-warning">
                 {formatCurrency(metrics.currentPeriod.overtimePay)}
               </span>
             </div>
           )}
           <div className="flex justify-between border-t pt-2">
-            <span className="text-gray-600 dark:text-gray-400">Gross Pay</span>
-            <span className="font-semibold text-gray-900 dark:text-white">
+            <span className="text-okami-muted">Gross Pay</span>
+            <span className="font-semibold text-okami-text">
               {formatCurrency(metrics.currentPeriod.grossPay)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600 dark:text-gray-400">Federal Tax</span>
-            <span className="text-gray-900 dark:text-white">
+            <span className="text-okami-muted">Federal Tax</span>
+            <span className="text-okami-text">
               {formatCurrency(metrics.currentPeriod.federalTax)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600 dark:text-gray-400">State Tax (MT)</span>
-            <span className="text-gray-900 dark:text-white">
+            <span className="text-okami-muted">State Tax (MT)</span>
+            <span className="text-okami-text">
               {formatCurrency(metrics.currentPeriod.stateTax)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600 dark:text-gray-400">FICA</span>
-            <span className="text-gray-900 dark:text-white">
+            <span className="text-okami-muted">FICA</span>
+            <span className="text-okami-text">
               {formatCurrency(metrics.currentPeriod.fica)}
             </span>
           </div>
           <div className="flex justify-between border-t pt-2 font-bold">
-            <span className="text-gray-900 dark:text-white">Net Pay</span>
-            <span className="text-blue-600 dark:text-blue-400">
+            <span className="text-okami-text">Net Pay</span>
+            <span className="text-okami-accent">
               {formatCurrency(metrics.currentPeriod.netPay)}
             </span>
           </div>
@@ -218,53 +217,50 @@ export default function Dashboard() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
-        className="min-w-0 overflow-hidden rounded-lg bg-white p-4 shadow dark:bg-gray-800 sm:p-6"
+        className="min-w-0 overflow-hidden rounded-panel border border-okami-border bg-okami-panel p-4 shadow-panel sm:p-5"
       >
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">
+          <h2 className="text-lg font-semibold text-okami-text sm:text-xl">
             {chartView === 'daily' ? 'Daily Hours' : chartView === 'weekly' ? 'Weekly Hours' : 'Monthly Hours'}
           </h2>
-          <div className="grid grid-cols-3 gap-2 sm:flex">
-            <button
-              onClick={() => setChartView('daily')}
-              className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                chartView === 'daily'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-              }`}
-            >
-              Daily
-            </button>
-            <button
-              onClick={() => setChartView('weekly')}
-              className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                chartView === 'weekly'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-              }`}
-            >
-              Weekly
-            </button>
-            <button
-              onClick={() => setChartView('yearly')}
-              className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                chartView === 'yearly'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
-              }`}
-            >
-              Monthly
-            </button>
+          <div className="sm:w-72">
+            <Segmented
+              ariaLabel="Chart range"
+              value={chartView}
+              onChange={setChartView}
+              options={[
+                { value: 'daily', label: 'Daily' },
+                { value: 'weekly', label: 'Weekly' },
+                { value: 'yearly', label: 'Monthly' },
+              ]}
+            />
           </div>
         </div>
         <div className="min-w-0 w-full">
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-            <YAxis width={32} tick={{ fontSize: 11 }} />
-            <Tooltip />
-            <Bar dataKey="hours" fill="#3b82f6" />
+            <CartesianGrid vertical={false} stroke="rgb(var(--okami-border))" />
+            <XAxis
+              dataKey="date"
+              tick={{ fontSize: 11, fill: 'rgb(var(--okami-muted))' }}
+              tickLine={false}
+              axisLine={{ stroke: 'rgb(var(--okami-border))' }}
+              interval="preserveStartEnd"
+            />
+            <YAxis width={32} tick={{ fontSize: 11, fill: 'rgb(var(--okami-muted))' }} tickLine={false} axisLine={false} />
+            <Tooltip
+              cursor={{ fill: 'rgb(var(--okami-subtle))' }}
+              contentStyle={{
+                background: 'rgb(var(--okami-panel))',
+                border: '1px solid rgb(var(--okami-border))',
+                borderRadius: 12,
+                color: 'rgb(var(--okami-text))',
+                fontSize: 12,
+              }}
+              labelStyle={{ color: 'rgb(var(--okami-muted))' }}
+              formatter={(value: number) => [formatHours(value), 'Hours']}
+            />
+            <Bar dataKey="hours" fill="rgb(var(--okami-accent))" radius={[4, 4, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
         </div>

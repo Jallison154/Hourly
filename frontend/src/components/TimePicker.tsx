@@ -7,6 +7,7 @@ import {
   fromLocalDateAndTime,
 } from '../utils/date'
 import Button from './Button'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 
 interface TimePickerProps {
   value: Date
@@ -20,17 +21,14 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
   const [time, setTime] = useState(() => toLocalTimeInputValue(value))
   const headingId = useRef(`time-picker-${Math.random().toString(36).slice(2, 9)}`).current
 
+  useEscapeKey(isOpen, () => setIsOpen(false))
+
   useEffect(() => {
     if (!isOpen) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
     }
   }, [isOpen])
 
@@ -88,11 +86,10 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
             className="
-              relative z-10 box-border flex w-full max-w-md
+ relative z-10 box-border flex w-full max-w-md
               max-h-[min(92dvh,560px)] flex-col overflow-hidden
-              rounded-t-2xl border border-gray-200 bg-white shadow-2xl
+              rounded-t-2xl border border-okami-border bg-okami-panel shadow-2xl
               pb-[env(safe-area-inset-bottom)]
-              dark:border-gray-700 dark:bg-gray-800
               sm:rounded-2xl sm:pb-0
             "
             onClick={(e) => e.stopPropagation()}
@@ -100,7 +97,7 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
               <h2
                 id={headingId}
-                className="text-base font-semibold text-gray-900 dark:text-white sm:text-lg"
+                className="font-display text-lg font-bold text-okami-text"
               >
                 {label}
               </h2>
@@ -108,10 +105,9 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
                 type="button"
                 onClick={() => setIsOpen(false)}
                 className="
-                  -mr-2 inline-flex min-h-[36px] items-center rounded-lg px-2.5
-                  text-sm font-semibold text-blue-600 hover:bg-blue-50
-                  active:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-900/30
-                  dark:active:bg-blue-900/50 transition-colors
+ -mr-2 inline-flex min-h-[36px] items-center rounded-lg px-2.5
+                  text-sm font-semibold text-okami-accent hover:bg-okami-accent/10
+                  active:bg-okami-accent/15 transition-colors
                 "
               >
                 Done
@@ -121,7 +117,7 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
             <div className="box-border flex-1 overflow-y-auto px-5 pb-5 pt-1">
               <div className="space-y-3">
                 <div className="min-w-0">
-                  <label className="mb-1.5 block text-center text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  <label className="mb-1.5 block text-center text-sm font-medium text-okami-muted">
                     Date
                   </label>
                   <input
@@ -129,18 +125,16 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
                     value={date}
                     onChange={handleDateChange}
                     className="
-                      time-picker-input box-border block h-11 w-full min-w-0 max-w-full
-                      appearance-none rounded-lg border border-gray-300 bg-gray-50 px-3
-                      text-center text-base leading-none text-gray-900
-                      focus:border-blue-500 focus:bg-white focus:outline-none
-                      focus:ring-2 focus:ring-blue-500/40
-                      dark:border-gray-600 dark:bg-gray-700/60 dark:text-white
-                      dark:focus:bg-gray-700
+ time-picker-input box-border block h-11 w-full min-w-0 max-w-full
+                      appearance-none rounded-xl border border-okami-border bg-okami-subtle px-3
+                      text-center text-base leading-none text-okami-text
+                      focus:border-okami-accent focus:bg-okami-panel focus:outline-none
+                      focus:ring-2 focus:ring-okami-accent/30
                     "
                   />
                 </div>
                 <div className="min-w-0">
-                  <label className="mb-1.5 block text-center text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  <label className="mb-1.5 block text-center text-sm font-medium text-okami-muted">
                     Time
                   </label>
                   <input
@@ -148,25 +142,17 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
                     value={time}
                     onChange={handleTimeChange}
                     className="
-                      time-picker-input box-border block h-11 w-full min-w-0 max-w-full
-                      appearance-none rounded-lg border border-gray-300 bg-gray-50 px-3
-                      text-center text-base leading-none text-gray-900
-                      focus:border-blue-500 focus:bg-white focus:outline-none
-                      focus:ring-2 focus:ring-blue-500/40
-                      dark:border-gray-600 dark:bg-gray-700/60 dark:text-white
-                      dark:focus:bg-gray-700
+ time-picker-input box-border block h-11 w-full min-w-0 max-w-full
+                      appearance-none rounded-xl border border-okami-border bg-okami-subtle px-3
+                      text-center text-base leading-none text-okami-text
+                      focus:border-okami-accent focus:bg-okami-panel focus:outline-none
+                      focus:ring-2 focus:ring-okami-accent/30
                     "
                   />
                 </div>
 
-                <Button
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  onClick={useNow}
-                  className="mt-1"
-                >
-                  Use current date &amp; time
+                <Button variant="secondary" size="md" fullWidth onClick={useNow} className="mt-1">
+                  Set to now
                 </Button>
               </div>
             </div>
@@ -179,7 +165,7 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
   return (
     <div className="relative">
       {label && (
-        <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+        <span className="mb-1.5 block text-sm font-medium text-okami-text">
           {label}
         </span>
       )}
@@ -189,18 +175,16 @@ export default function TimePicker({ value, onChange, label }: TimePickerProps) 
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         className="
-          flex min-h-[40px] w-full items-center justify-between rounded-lg border
-          border-gray-300 bg-white px-3 py-2 text-left text-sm text-gray-900
-          transition-colors hover:border-gray-400 focus:outline-none
-          focus-visible:ring-2 focus-visible:ring-blue-500
-          dark:border-gray-600 dark:bg-gray-700 dark:text-white
-          dark:hover:border-gray-500
+ flex min-h-[44px] w-full items-center justify-between rounded-xl border
+          border-okami-border bg-okami-panel px-3.5 py-2.5 text-left text-okami-text shadow-sm
+          transition-colors hover:border-okami-muted/50 focus:outline-none
+          focus-visible:ring-2 focus-visible:ring-okami-accent/40
         "
       >
         <span className="truncate">{display}</span>
         <svg
           aria-hidden="true"
-          className="ml-2 h-4 w-4 flex-shrink-0 text-gray-400"
+          className="ml-2 h-4 w-4 flex-shrink-0 text-okami-muted"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"

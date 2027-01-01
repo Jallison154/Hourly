@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import Button from './Button'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 
 interface DialogProps {
   open: boolean
@@ -28,24 +29,17 @@ export default function Dialog({
   onCancel,
 }: DialogProps) {
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = 'unset'
-    }
+    if (!open) return
+    // Restore what was there before: a sheet underneath may still need the page locked
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     return () => {
-      document.body.style.overflow = 'unset'
+      document.body.style.overflow = prev
     }
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (type === 'alert' || type === 'info')) onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, type, onClose])
+  // Escape always takes the safe way out: it dismisses, and never confirms
+  useEscapeKey(open, () => (type === 'confirm' ? handleCancel() : onClose()))
 
   const handleConfirm = () => {
     if (onConfirm) onConfirm()
@@ -88,8 +82,7 @@ export default function Dialog({
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             className="
-              relative z-10 w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-6 shadow-2xl
-              dark:bg-gray-800
+              relative z-10 w-full max-w-md overflow-y-auto rounded-t-2xl border border-okami-border bg-okami-panel p-6 shadow-2xl
               max-h-[min(92dvh,100%)]
               pb-[max(1.5rem,env(safe-area-inset-bottom))]
               sm:rounded-2xl sm:pb-6
@@ -101,17 +94,17 @@ export default function Dialog({
                 type="button"
                 aria-label="Close"
                 onClick={onClose}
-                className="absolute right-3 top-3 rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300 transition-colors"
+                className="absolute right-3 top-3 rounded-lg p-2 text-okami-muted hover:bg-okami-subtle hover:text-okami-text transition-colors"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             )}
 
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white pr-8">
+            <h3 className="pr-8 font-display text-xl font-bold text-okami-text">
               {title}
             </h3>
 
-            <p className="mt-3 text-gray-600 dark:text-gray-300 whitespace-pre-line">
+            <p className="mt-3 text-okami-muted whitespace-pre-line">
               {message}
             </p>
 

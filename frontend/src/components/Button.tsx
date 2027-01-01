@@ -25,15 +25,15 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'bg-okami-accent text-white hover:bg-okami-accent-hover active:brightness-95 shadow-sm focus-visible:ring-okami-accent',
   secondary:
-    'bg-gray-200 text-gray-800 hover:bg-gray-300 active:bg-gray-400 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 dark:active:bg-gray-500 focus-visible:ring-gray-400',
+    'bg-okami-subtle text-okami-text hover:bg-okami-border/70 active:bg-okami-border focus-visible:ring-okami-muted',
   danger:
     'bg-okami-danger text-white hover:brightness-110 active:brightness-95 shadow-sm focus-visible:ring-okami-danger',
   success:
     'bg-okami-success text-white hover:brightness-110 active:brightness-95 shadow-sm focus-visible:ring-okami-success',
   ghost:
-    'bg-transparent text-okami-accent hover:bg-orange-50 active:bg-orange-100 dark:hover:bg-orange-950/40 dark:active:bg-orange-950/60 focus-visible:ring-okami-accent',
+    'bg-transparent text-okami-accent hover:bg-okami-accent/10 active:bg-okami-accent/15 focus-visible:ring-okami-accent',
   outline:
-    'bg-transparent text-gray-700 border border-okami-border hover:bg-okami-panel active:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700/50 dark:active:bg-gray-700 focus-visible:ring-gray-400',
+    'bg-transparent text-okami-text border border-okami-border hover:bg-okami-subtle active:bg-okami-border/60 focus-visible:ring-okami-muted',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -60,8 +60,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
 ) {
   const isDisabled = disabled || loading
   const base =
-    'inline-flex items-center justify-center font-semibold transition-colors select-none ' +
-    'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900 ' +
+    'inline-flex items-center justify-center gap-2 font-semibold transition-colors select-none ' +
+    'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-okami-bg ' +
     'disabled:opacity-60 disabled:cursor-not-allowed'
 
   return (
@@ -69,7 +69,6 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       ref={ref}
       type={type}
       disabled={isDisabled}
-      whileHover={isDisabled ? undefined : { scale: 1.02 }}
       whileTap={isDisabled ? undefined : { scale: 0.97 }}
       transition={{ duration: 0.1 }}
       className={[

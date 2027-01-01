@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import TimePicker from './TimePicker'
 import Button from './Button'
+import { Field, Notice, Textarea, Toggle } from './ui'
 import { timeEntriesAPI } from '../services/api'
 import type { TimeEntry } from '../types'
 
@@ -12,7 +13,7 @@ interface ManualEntryFormProps {
 export default function ManualEntryForm({ onSuccess, entry }: ManualEntryFormProps) {
   const [clockIn, setClockIn] = useState(entry ? new Date(entry.clockIn) : new Date())
   const [clockOut, setClockOut] = useState(entry?.clockOut ? new Date(entry.clockOut) : new Date())
-  const [hasClockOut, setHasClockOut] = useState(!!entry?.clockOut)
+  const [hasClockOut, setHasClockOut] = useState(entry ? !!entry.clockOut : true)
   const [notes, setNotes] = useState(entry?.notes || '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -27,14 +28,14 @@ export default function ManualEntryForm({ onSuccess, entry }: ManualEntryFormPro
         await timeEntriesAPI.updateEntry(entry.id, {
           clockIn: clockIn.toISOString(),
           clockOut: hasClockOut ? clockOut.toISOString() : null,
-          notes: notes || null
+          notes: notes || null,
         })
       } else {
         await timeEntriesAPI.createEntry({
           clockIn: clockIn.toISOString(),
           clockOut: hasClockOut ? clockOut.toISOString() : undefined,
           notes: notes || undefined,
-          isManualEntry: true
+          isManualEntry: true,
         })
       }
       onSuccess()
@@ -48,62 +49,32 @@ export default function ManualEntryForm({ onSuccess, entry }: ManualEntryFormPro
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {error && (
-        <div className="p-3 bg-red-100 dark:bg-red-900 border border-red-400 text-red-700 dark:text-red-200 rounded">
-          {error}
-        </div>
-      )}
+      {error && <Notice tone="danger">{error}</Notice>}
 
-      <TimePicker
-        value={clockIn}
-        onChange={setClockIn}
-        label="Clock In"
+      <TimePicker value={clockIn} onChange={setClockIn} label="Clock in" />
+
+      <Toggle
+        checked={hasClockOut}
+        onChange={setHasClockOut}
+        label="Shift has ended"
+        description={hasClockOut ? undefined : 'Leave off to keep this shift open'}
       />
 
-      <div className="flex items-center space-x-2">
-        <input
-          type="checkbox"
-          id="hasClockOut"
-          checked={hasClockOut}
-          onChange={(e) => setHasClockOut(e.target.checked)}
-          className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-        />
-        <label htmlFor="hasClockOut" className="text-sm text-gray-700 dark:text-gray-300">
-          Has clock out time
-        </label>
-      </div>
+      {hasClockOut && <TimePicker value={clockOut} onChange={setClockOut} label="Clock out" />}
 
-      {hasClockOut && (
-        <TimePicker
-          value={clockOut}
-          onChange={setClockOut}
-          label="Clock Out"
-        />
-      )}
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Notes (optional)
-        </label>
-        <textarea
+      <Field label="Notes" hint="Optional" htmlFor="manual-entry-notes">
+        <Textarea
+          id="manual-entry-notes"
           value={notes}
+          maxLength={2000}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
         />
-      </div>
+      </Field>
 
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        fullWidth
-        loading={loading}
-      >
-        {loading ? 'Saving...' : entry ? 'Update Entry' : 'Create Entry'}
+      <Button type="submit" variant="primary" size="lg" fullWidth loading={loading}>
+        {loading ? 'Saving…' : entry ? 'Save changes' : 'Add shift'}
       </Button>
     </form>
   )
 }
-
-

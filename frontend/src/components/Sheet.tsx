@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { XMarkIcon } from '@heroicons/react/24/outline'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 
 interface SheetProps {
   open: boolean
@@ -17,20 +18,14 @@ interface SheetProps {
  * visible viewport, and scrolls its body instead of the page behind it.
  */
 export default function Sheet({ open, onClose, title, children, wide = false }: SheetProps) {
-  const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+  useEscapeKey(open, onClose)
 
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseRef.current()
-    }
-    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
-      window.removeEventListener('keydown', onKey)
     }
   }, [open])
 
@@ -59,8 +54,7 @@ export default function Sheet({ open, onClose, title, children, wide = false }: 
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             className={`
               relative z-10 flex w-full flex-col overflow-hidden
-              rounded-t-2xl bg-white shadow-2xl
-              dark:bg-gray-800
+              rounded-t-2xl border border-okami-border bg-okami-panel shadow-2xl
               max-h-[min(92dvh,100%)]
               pb-[env(safe-area-inset-bottom)]
               sm:rounded-2xl sm:pb-0
@@ -68,15 +62,15 @@ export default function Sheet({ open, onClose, title, children, wide = false }: 
             `}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
-              <h2 id="sheet-title" className="min-w-0 text-lg font-bold text-gray-900 dark:text-white">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-okami-border px-4 py-3">
+              <h2 id="sheet-title" className="min-w-0 font-display text-lg font-bold text-okami-text">
                 {title}
               </h2>
               <button
                 type="button"
                 aria-label="Close"
                 onClick={onClose}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-okami-muted hover:bg-okami-subtle hover:text-okami-text"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>

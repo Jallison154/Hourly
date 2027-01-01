@@ -11,11 +11,11 @@ export default function TopBrandBar() {
   const { isClockedIn, onBreak } = useClockNavStatus()
 
   return (
-    <header className="sticky top-0 z-40 border-b border-okami-border bg-okami-panel/90 backdrop-blur dark:bg-gray-900/90">
+    <header className="sticky top-0 z-40 border-b border-okami-border bg-okami-bg/85 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-okami-accent rounded-lg">
           <img src="/logo-icon.svg" alt="" className="h-8 w-8" />
-          <span className="font-display text-lg font-bold text-gray-900 dark:text-white">
+          <span className="font-display text-lg font-bold text-okami-text">
             Hourly
           </span>
         </Link>
@@ -24,7 +24,11 @@ export default function TopBrandBar() {
           {isClockedIn && (
             <Link
               to="/"
-              className="hidden items-center gap-2 rounded-lg bg-green-100 px-2.5 py-1.5 text-sm font-medium text-green-800 transition-colors hover:bg-green-200 dark:bg-green-900/30 dark:text-green-300 dark:hover:bg-green-900/50 sm:inline-flex"
+              className={`hidden items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold transition-colors sm:inline-flex ${
+                onBreak
+                  ? 'bg-okami-warning/15 text-okami-warning hover:bg-okami-warning/20'
+                  : 'bg-okami-success/10 text-okami-success hover:bg-okami-success/15'
+              }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
@@ -45,10 +49,10 @@ export default function TopBrandBar() {
               <img
                 src={user.profileImage}
                 alt=""
-                className="h-9 w-9 rounded-full border-2 border-okami-border object-cover"
+                className="h-9 w-9 rounded-full border border-okami-border object-cover"
               />
             ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-okami-border bg-gray-200 text-sm font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-okami-accent/15 text-sm font-bold text-okami-accent">
                 {user?.name?.charAt(0).toUpperCase() || 'U'}
               </div>
             )}

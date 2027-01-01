@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { timeEntriesAPI } from '../services/api'
+import { timeEntriesAPI, CLOCK_CHANGE_EVENT } from '../services/api'
 import type { TimeEntry } from '../types'
 
 export type ClockNavStatus = {
@@ -43,9 +43,11 @@ export function useClockNavStatus(): ClockNavStatus {
 
     load()
     const interval = setInterval(load, 5000)
+    window.addEventListener(CLOCK_CHANGE_EVENT, load)
     return () => {
       cancelled = true
       clearInterval(interval)
+      window.removeEventListener(CLOCK_CHANGE_EVENT, load)
     }
   }, [location.pathname])
 

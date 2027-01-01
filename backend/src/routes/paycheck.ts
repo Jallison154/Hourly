@@ -5,14 +5,30 @@ import prisma from '../utils/prisma'
 import { getCurrentPayPeriodInTimezone, getWeeksInPayPeriodTz } from '../utils/payPeriod'
 import { getEffectiveBreakMinutes } from '../utils/breakMinutes'
 import { calculatePay, summarizePayPeriod } from '../utils/payCalculator'
+import { getTaxTable } from '../tax/tables'
 
 const router = express.Router()
 
 const estimateSchema = z.object({
-  hours: z.number().positive().optional(),
-  hourlyRate: z.number().positive().optional(),
+  hours: z.coerce.number().positive().max(1000).optional(),
+  hourlyRate: z.coerce.number().positive().max(10000).optional(),
   startDate: z.string().datetime().optional(),
   endDate: z.string().datetime().optional()
+})
+
+// Summary of the tax table the estimates use, for display in settings
+router.get('/tax-table', authenticate, (req: AuthRequest, res) => {
+  const parsed = z.coerce.number().int().min(2000).max(2100).optional().safeParse(req.query.year)
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid year' })
+  const { year, table } = getTaxTable(parsed.data)
+  res.json({
+    year,
+    federalStandardDeduction: table.federal.standardDeduction,
+    socialSecurityRate: table.fica.socialSecurityRate,
+    socialSecurityWageBase: table.fica.socialSecurityWageBase,
+    medicareRate: table.fica.medicareRate,
+    montana: table.montana,
+  })
 })
 
 // Get paycheck estimate
@@ -137,6 +153,7 @@ router.get('/estimate', authenticate, async (req: AuthRequest, res) => {
       state: user.state,
       stateTaxRate: user.stateTaxRate,
       filingStatus,
+      timezone: tz,
       adjustment,
     })
     const calculation = summary.period

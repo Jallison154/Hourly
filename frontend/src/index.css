@@ -47,18 +47,20 @@
 }
 
 :root {
-  /* Okami Designs–inspired tokens (light) */
-  --okami-bg: #f4f2ef;
-  --okami-panel: #ffffff;
-  --okami-border: #e4e0d8;
-  --okami-accent: #e07a2f;
-  --okami-accent-hover: #c96620;
-  --okami-muted: #6b6560;
-  --okami-success: #2f9e6b;
-  --okami-warning: #d4a017;
-  --okami-danger: #c9443a;
+  /* Okami tokens as RGB channels so Tailwind opacity modifiers work (bg-okami-accent/10) */
+  --okami-bg: 244 242 239;
+  --okami-panel: 255 255 255;
+  --okami-subtle: 239 236 231;
+  --okami-border: 228 224 216;
+  --okami-text: 28 24 20;
+  --okami-muted: 107 101 96;
+  --okami-accent: 224 122 47;
+  --okami-accent-hover: 201 102 32;
+  --okami-success: 36 140 92;
+  --okami-warning: 176 124 8;
+  --okami-danger: 196 62 52;
   --okami-radius: 1rem;
-  --okami-shadow: 0 8px 24px rgba(28, 24, 20, 0.08);
+  --okami-shadow: 0 1px 2px rgba(28, 24, 20, 0.04), 0 8px 24px rgba(28, 24, 20, 0.06);
 
   /* Shared clearance for fixed AppBottomNav (raised Clock + dock + safe area) */
   --nav-clearance: calc(7.25rem + env(safe-area-inset-bottom, 0px));
@@ -67,8 +69,8 @@
   line-height: 1.5;
   font-weight: 400;
   color-scheme: light dark;
-  color: #1c1814;
-  background-color: var(--okami-bg);
+  color: rgb(var(--okami-text));
+  background-color: rgb(var(--okami-bg));
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -84,18 +86,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --okami-bg: #141210;
-    --okami-panel: #1e1b18;
-    --okami-border: #2e2a26;
-    --okami-accent: #f08a3a;
-    --okami-accent-hover: #ff9a4a;
-    --okami-muted: #a39e97;
-    --okami-success: #3db87f;
-    --okami-warning: #e0b030;
-    --okami-danger: #e0554a;
-    --okami-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    color: #f5f1eb;
-    background-color: var(--okami-bg);
+    --okami-bg: 20 18 16;
+    --okami-panel: 30 27 24;
+    --okami-subtle: 39 35 31;
+    --okami-border: 48 43 39;
+    --okami-text: 245 241 235;
+    --okami-muted: 163 158 151;
+    --okami-accent: 240 138 58;
+    --okami-accent-hover: 255 154 74;
+    --okami-success: 61 184 127;
+    --okami-warning: 224 176 48;
+    --okami-danger: 232 98 86;
+    --okami-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
   }
 }
 
@@ -104,7 +106,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: var(--okami-bg);
+  background-color: rgb(var(--okami-bg));
   overflow-x: hidden;
 }
 
@@ -129,5 +131,16 @@ body {
   }
 }
 
+/* Numbers that update (timers, totals) should not jitter */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
 
-
+/* Native select arrows ignore padding and sit on the border, so draw our own */
+.select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238a837b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+}
