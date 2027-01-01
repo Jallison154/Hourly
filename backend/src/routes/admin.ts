@@ -1,23 +1,20 @@
 import express from 'express'
+import { DateTime } from 'luxon'
 import prisma from '../utils/prisma'
+import { getCompanyForUser } from '../utils/company'
 import { authenticate, requireAdmin, requireManagerOrAdmin, AuthRequest, requireEmployeeAccess } from '../middleware/auth'
 import { ROLES } from '../constants/roles'
 import { workedHoursInRange } from '../utils/workedTime'
 
 const router = express.Router()
 
-function getCurrentWorkWeek(workweekStartDay = 0): { start: Date; end: Date } {
-  const now = new Date()
-  const day = now.getDay()
-  const startDay = ((workweekStartDay % 7) + 7) % 7
-  const delta = (day - startDay + 7) % 7
-  const start = new Date(now)
-  start.setDate(now.getDate() - delta)
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(start)
-  end.setDate(start.getDate() + 6)
-  end.setHours(23, 59, 59, 999)
-  return { start, end }
+/** This work week in the company's time zone (the server itself usually runs in UTC). */
+function getCurrentWorkWeek(workweekStartDay: number, timezone: string): { start: Date; end: Date } {
+  let now = DateTime.now().setZone(timezone)
+  if (!now.isValid) now = DateTime.utc()
+  const daysIntoWeek = ((now.weekday % 7) - workweekStartDay + 7) % 7
+  const start = now.startOf('day').minus({ days: daysIntoWeek })
+  return { start: start.toJSDate(), end: start.plus({ days: 7 }).minus({ milliseconds: 1 }).toJSDate() }
 }
 
 /** GET /api/admin/dashboard — managers see reports; admins see company */
@@ -28,7 +25,11 @@ router.get(
   async (req: AuthRequest, res) => {
     try {
       const auth = req.auth!
-      const { start: weekStart, end: weekEnd } = getCurrentWorkWeek(0)
+      const company = await getCompanyForUser(auth.companyId)
+      const { start: weekStart, end: weekEnd } = getCurrentWorkWeek(
+        company.workWeekStartDay,
+        company.timezone
+      )
 
       const userWhere =
         auth.role === ROLES.ADMIN
@@ -67,7 +68,9 @@ router.get(
       const entriesInWeek = await prisma.timeEntry.findMany({
         where: {
           userId: { in: userIds },
-          clockIn: { gte: weekStart, lte: weekEnd },
+          clockIn: { lte: weekEnd },
+          // Includes a shift that started before the week and ran into it
+          OR: [{ clockOut: null }, { clockOut: { gt: weekStart } }],
         },
         select: {
           userId: true,

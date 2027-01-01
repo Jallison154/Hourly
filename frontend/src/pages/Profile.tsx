@@ -9,7 +9,7 @@ import PullToRefresh from '../components/PullToRefresh'
 import { paycheckAPI, userAPI, type TaxTableSummary } from '../services/api'
 
 export default function Profile() {
-  const { user, updateUser, logout } = useAuth()
+  const { user, updateUser, refreshUser, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const { dialog, showAlert, showConfirm, closeDialog } = useDialog()
@@ -135,8 +135,7 @@ export default function Profile() {
 
   const handleRefresh = async () => {
     try {
-      const updatedUser = await userAPI.getProfile()
-      updateUser(updatedUser)
+      await refreshUser()
     } catch (error) {
       console.error('Failed to refresh profile:', error)
     }
@@ -673,7 +672,7 @@ export default function Profile() {
         )}
 
         <p className="mt-6 text-center text-xs text-okami-muted">
-          Hourly v1.2.0 · Okami Designs
+          Hourly v1.3.0 · Okami Designs
           {user?.role ? ` · ${user.role}` : ''}
         </p>
 

@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { Capacitor } from '@capacitor/core'
-import type { User, TimeEntry, Break, PayCalculation, TimesheetData, Metrics, PayPeriod, WeeklySchedule } from '../types'
+import type { User, UserRole, TimeEntry, Break, PayCalculation, TimesheetData, Metrics, PayPeriod, WeeklySchedule } from '../types'
 
 // Auto-detect API URL for mobile access
 // If VITE_API_URL is set, use it. Otherwise, try to detect the server IP
@@ -46,6 +46,12 @@ const getApiUrl = () => {
       return apiUrl
     }
     
+    // Served over HTTPS (Cloudflare Tunnel or another reverse proxy): port 5000 isn't
+    // exposed there, so use the same-origin /api path that nginx forwards to the backend
+    if (protocol === 'https:') {
+      return '/api'
+    }
+
     // If accessing from a mobile device or remote IP, use the hostname (server IP)
     // Always use port 5000 for the backend API
     if (hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '') {
@@ -152,8 +158,18 @@ api.interceptors.response.use(
 
 // Auth API
 export const authAPI = {
-  register: async (email: string, password: string, name: string, hourlyRate?: number) => {
-    const { data } = await api.post('/auth/register', { email, password, name, hourlyRate })
+  status: async (): Promise<{ needsFirstUser: boolean; registrationEnabled: boolean }> => {
+    const { data } = await api.get('/auth/status')
+    return data
+  },
+
+  inviteInfo: async (token: string): Promise<{ email: string; role: UserRole; companyName: string }> => {
+    const { data } = await api.post('/auth/invite-info', { token })
+    return data
+  },
+
+  register: async (email: string, password: string, name: string, inviteToken?: string) => {
+    const { data } = await api.post('/auth/register', { email, password, name, inviteToken })
     if (data.token) {
       localStorage.setItem('token', data.token)
     }
@@ -238,6 +254,11 @@ export const userAPI = {
   
   changePassword: async (currentPassword: string, newPassword: string): Promise<void> => {
     await api.post('/user/change-password', { currentPassword, newPassword })
+  },
+
+  completeSetup: async (): Promise<User> => {
+    const { data } = await api.post('/user/complete-setup')
+    return data
   },
   
   getSchedule: async (): Promise<WeeklySchedule> => {
@@ -518,33 +539,82 @@ export const adminAPI = {
   },
 }
 
+export interface Employee {
+  id: string
+  name: string
+  email: string
+  role: UserRole
+  isActive: boolean
+  managerId: string | null
+  timezone: string | null
+  createdAt: string
+  mustResetPassword: boolean
+  needsSetup: boolean
+}
+
+export interface PendingInvite {
+  id: string
+  email: string
+  role: UserRole
+  expiresAt: string
+}
+
 export const employeesAPI = {
-  list: async () => {
+  list: async (): Promise<Employee[]> => {
     const { data } = await api.get('/employees')
-    return data
+    return data.users
   },
-  create: async (payload: Record<string, unknown>) => {
+  create: async (payload: {
+    name: string
+    email: string
+    role: UserRole
+  }): Promise<{ temporaryPassword: string }> => {
     const { data } = await api.post('/employees', payload)
     return data
   },
-  update: async (id: string, payload: Record<string, unknown>) => {
-    const { data } = await api.patch(`/employees/${id}`, payload)
+  update: async (
+    id: string,
+    payload: Partial<Pick<Employee, 'name' | 'email' | 'role' | 'managerId' | 'isActive'>>
+  ): Promise<void> => {
+    await api.patch(`/employees/${id}`, payload)
+  },
+  resetPassword: async (id: string): Promise<{ temporaryPassword: string }> => {
+    const { data } = await api.post(`/employees/${id}/reset-password`)
     return data
   },
-  invite: async (email: string, role = 'EMPLOYEE') => {
+  /** Returns the full link to share */
+  invite: async (email: string, role: UserRole = 'EMPLOYEE'): Promise<string> => {
     const { data } = await api.post('/employees/invite', { email, role })
-    return data
+    return `${window.location.origin}${data.invitePath}`
+  },
+  listInvites: async (): Promise<PendingInvite[]> => {
+    const { data } = await api.get('/employees/invites')
+    return data.invites
+  },
+  revokeInvite: async (id: string): Promise<void> => {
+    await api.delete(`/employees/invites/${id}`)
   },
 }
 
+export interface CompanySettings {
+  name: string
+  timezone: string
+  workWeekStartDay: number
+  overtimeThresholdMinutes: number
+  overtimeMultiplier: number
+  defaultPayPeriodType: 'weekly' | 'monthly'
+  payPeriodEndDay: number
+  registrationEnabled: boolean
+}
+
 export const companyAPI = {
-  getSettings: async () => {
+  getSettings: async (): Promise<CompanySettings> => {
     const { data } = await api.get('/company/settings')
-    return data
+    return data.company
   },
-  updateSettings: async (payload: Record<string, unknown>) => {
+  updateSettings: async (payload: Partial<CompanySettings>): Promise<CompanySettings> => {
     const { data } = await api.put('/company/settings', payload)
-    return data
+    return data.company
   },
 }
 

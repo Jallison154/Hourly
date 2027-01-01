@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import Button from '../components/Button'
 import AuthLayout from '../components/AuthLayout'
 import { Input, Notice } from '../components/ui'
+import { authAPI } from '../services/api'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -11,6 +12,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [canRegister, setCanRegister] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
 
@@ -24,6 +26,18 @@ export default function Login() {
       /* ignore storage errors */
     }
   }, [])
+
+  useEffect(() => {
+    authAPI
+      .status()
+      .then((status) => {
+        if (status.needsFirstUser) navigate('/register', { replace: true })
+        setCanRegister(status.registrationEnabled)
+      })
+      .catch(() => {
+        /* signing in still works without this */
+      })
+  }, [navigate])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,26 +74,33 @@ export default function Login() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in to Hourly"
+      subtitle="Sign in to keep tracking your hours."
       footer={
-        <>
-          Don't have an account?{' '}
-          <Link to="/register" className="text-okami-accent hover:text-okami-accent-hover font-semibold">
-            Sign up
-          </Link>
-        </>
+        canRegister ? (
+          <>
+            New to Hourly?{' '}
+            <Link to="/register" className="font-semibold text-okami-accent hover:underline">
+              Create an account
+            </Link>
+          </>
+        ) : (
+          'Need an account or a new password? Ask your administrator.'
+        )
       }
     >
       {sessionExpiredMessage && (
-        <Notice tone="warning" className="mb-4">{sessionExpiredMessage}</Notice>
+        <Notice tone="warning" className="mb-5">
+          {sessionExpiredMessage}
+        </Notice>
       )}
       {error && (
-        <Notice tone="danger" className="mb-4">{error}</Notice>
+        <Notice tone="danger" className="mb-5">
+          {error}
+        </Notice>
       )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-okami-text mb-2">
+          <label htmlFor="email" className="field-label">
             Email
           </label>
           <Input
@@ -94,7 +115,7 @@ export default function Login() {
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-okami-text mb-2">
+          <label htmlFor="password" className="field-label">
             Password
           </label>
           <Input
@@ -115,11 +136,9 @@ export default function Login() {
           fullWidth
           loading={loading}
         >
-          {loading ? 'Signing in...' : 'Sign In'}
+          {loading ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
     </AuthLayout>
   )
 }
-
-
