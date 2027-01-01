@@ -184,7 +184,6 @@ function EditPerson({
     email: person.email,
     role: person.role,
     managerId: person.managerId ?? '',
-    hourlyRate: String(person.hourlyRate),
   })
   const [busy, setBusy] = useState<'save' | 'reset' | 'active' | null>(null)
   const [confirming, setConfirming] = useState<'reset' | 'active' | null>(null)
@@ -212,7 +211,6 @@ function EditPerson({
         name: form.name.trim(),
         email: form.email.trim(),
         managerId: form.managerId || null,
-        hourlyRate: Number(form.hourlyRate) || 0,
         ...(isSelf ? {} : { role: form.role }),
       })
       if (isSelf) await refreshUser()
@@ -313,21 +311,6 @@ function EditPerson({
           </select>
         </div>
       )}
-      <div>
-        <label htmlFor="edit-rate" className="field-label">
-          Hourly rate ($)
-        </label>
-        <input
-          id="edit-rate"
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step={0.01}
-          value={form.hourlyRate}
-          onChange={(e) => setForm({ ...form, hourlyRate: e.target.value })}
-          className="field"
-        />
-      </div>
       <Button type="submit" fullWidth loading={busy === 'save'} disabled={!!busy}>
         Save changes
       </Button>

@@ -546,7 +546,6 @@ export interface Employee {
   role: UserRole
   isActive: boolean
   managerId: string | null
-  hourlyRate: number
   timezone: string | null
   createdAt: string
   mustResetPassword: boolean
@@ -575,7 +574,7 @@ export const employeesAPI = {
   },
   update: async (
     id: string,
-    payload: Partial<Pick<Employee, 'name' | 'email' | 'role' | 'managerId' | 'hourlyRate' | 'isActive'>>
+    payload: Partial<Pick<Employee, 'name' | 'email' | 'role' | 'managerId' | 'isActive'>>
   ): Promise<void> => {
     await api.patch(`/employees/${id}`, payload)
   },

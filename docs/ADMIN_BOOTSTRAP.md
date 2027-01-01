@@ -28,6 +28,8 @@ or they never reach the invite page.
 
 ## Managing people
 
-The same page changes names, emails, roles, managers and rates, resets forgotten passwords and
+The same page changes names, emails, roles and managers, resets forgotten passwords and
 deactivates accounts. Deactivating signs the person out and keeps their hours.
 The last administrator cannot be demoted or deactivated.
+
+Pay is private: admins and managers see hours, never anyone's rate or earnings.
