@@ -17,6 +17,8 @@ import { createInviteToken } from '../utils/invitations'
 
 const router = express.Router()
 
+// Pay rates are private to each person: nothing here reads, returns or sets them.
+
 const INVITE_DAYS = 7
 
 const newTemporaryPassword = () => randomBytes(9).toString('base64url') + 'Aa1!'
@@ -41,7 +43,6 @@ const createEmployeeSchema = z.object({
   name: z.string().min(1),
   role: z.enum(['EMPLOYEE', 'MANAGER', 'ADMIN']).default('EMPLOYEE'),
   managerId: z.string().nullable().optional(),
-  hourlyRate: z.number().min(0).optional(),
   temporaryPassword: z.string().min(10).optional(),
 })
 
@@ -50,8 +51,6 @@ const updateEmployeeSchema = z.object({
   email: z.string().email().optional(),
   role: z.enum(['EMPLOYEE', 'MANAGER', 'ADMIN']).optional(),
   managerId: z.string().nullable().optional(),
-  hourlyRate: z.number().min(0).optional(),
-  overtimeRate: z.number().positive().optional(),
   overtimeThresholdHours: z.number().positive().optional(),
   timezone: z.string().max(64).nullable().optional(),
   payPeriodType: z.enum(['weekly', 'monthly']).optional(),
@@ -77,7 +76,6 @@ router.get('/', authenticate, requireManagerOrAdmin, async (req: AuthRequest, re
         role: true,
         isActive: true,
         managerId: true,
-        hourlyRate: true,
         timezone: true,
         createdAt: true,
         mustResetPassword: true,
@@ -113,7 +111,6 @@ router.post('/', authenticate, requireAdmin, async (req: AuthRequest, res) => {
         name: data.name,
         role: data.role,
         managerId: data.managerId ?? null,
-        hourlyRate: data.hourlyRate ?? 0,
         companyId: req.auth?.companyId ?? company.id,
         password: await bcrypt.hash(tempPassword, 10),
         mustResetPassword: true,
@@ -127,7 +124,6 @@ router.post('/', authenticate, requireAdmin, async (req: AuthRequest, res) => {
         role: true,
         isActive: true,
         managerId: true,
-        hourlyRate: true,
       },
     })
 
@@ -219,7 +215,6 @@ router.patch('/:id', authenticate, requireAdmin, async (req: AuthRequest, res) =
         role: true,
         isActive: true,
         managerId: true,
-        hourlyRate: true,
         timezone: true,
         mustResetPassword: true,
       },
@@ -242,7 +237,6 @@ router.patch('/:id', authenticate, requireAdmin, async (req: AuthRequest, res) =
         role: existing.role,
         isActive: existing.isActive,
         managerId: existing.managerId,
-        hourlyRate: existing.hourlyRate,
       },
       newValues: updated,
       req,
@@ -385,8 +379,6 @@ router.get('/:id', authenticate, requireManagerOrAdmin, async (req: AuthRequest,
       role: true,
       isActive: true,
       managerId: true,
-      hourlyRate: true,
-      overtimeRate: true,
       timezone: true,
       payPeriodType: true,
       payPeriodEndDay: true,

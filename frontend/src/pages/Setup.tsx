@@ -13,7 +13,7 @@ const STEP_COPY: Record<StepId, [string, string]> = {
   password: ['Choose your password', 'Replace the temporary password you were given.'],
   you: ['About you', 'Your time zone decides where each day and week begins.'],
   hours: ['Your hours', 'How your week and pay period are laid out.'],
-  pay: ['Your pay', 'Used to estimate what you earn. You can change it any time in Settings.'],
+  pay: ['Your pay', 'Used to estimate what you earn. Only you can see it, not your manager or admin.'],
   team: ['Your team', 'You are the administrator, so you decide who gets in.'],
   invite: ['Invite people', 'Optional. You can do this later from Settings, under Users.'],
 }
@@ -383,7 +383,7 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
                 </div>
                 <p className="text-sm text-ink-muted">
                   New people start with your time zone, work week, pay period and overtime settings. They set
-                  their own hourly rate.
+                  their own hourly rate, which only they can see.
                 </p>
               </>
             )}

@@ -231,6 +231,29 @@ describe('with an admin in place', () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: emp.id } })).managerId).toBeNull()
   })
 
+  it('keeps pay private from admins and managers', async () => {
+    const mgr = (await register('mgr@test.local', { inviteToken: await invite(adminToken, 'mgr@test.local', 'MANAGER') })).body
+    const emp = (await register('emp@test.local', { inviteToken: await invite(adminToken, 'emp@test.local') })).body
+    await request(app).patch(`/api/employees/${emp.user.id}`).set(bearer(adminToken)).send({ managerId: mgr.user.id }).expect(200)
+    await request(app).put('/api/user/profile').set(bearer(emp.token)).send({ hourlyRate: 47.31 }).expect(200)
+    await request(app).post('/api/time-entries/clock-in').set(bearer(emp.token)).send({}).expect(201)
+
+    const patched = await request(app)
+      .patch(`/api/employees/${emp.user.id}`)
+      .set(bearer(adminToken))
+      .send({ name: 'Emp', hourlyRate: 1, overtimeRate: 1 })
+    const seen = [JSON.stringify(patched.body)]
+    for (const token of [adminToken, mgr.token]) {
+      for (const url of ['/api/employees', `/api/employees/${emp.user.id}`, '/api/admin/dashboard', '/api/admin/audit', '/api/timesheets/corrections']) {
+        seen.push(JSON.stringify((await request(app).get(url).set(bearer(token))).body))
+      }
+    }
+    expect(seen.join()).not.toMatch(/47\.31|hourlyRate|overtimeRate|earned|grossPay/)
+
+    const own = await request(app).get('/api/user/profile').set(bearer(emp.token))
+    expect(own.body.hourlyRate).toBe(47.31)
+  })
+
   it('finishes setup', async () => {
     const done = await request(app).post('/api/user/complete-setup').set(bearer(adminToken))
     expect(done.body.needsSetup).toBe(false)
