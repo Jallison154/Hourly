@@ -34,14 +34,14 @@ export default function AppBottomNav() {
   return (
     <nav
       className="
-        pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center
+ pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center
         sm:px-4 sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]
       "
       aria-label="Main"
     >
       <div
         className="
-          pointer-events-auto relative w-full overflow-visible
+ pointer-events-auto relative w-full overflow-visible
           max-sm:pb-[max(0.25rem,env(safe-area-inset-bottom))]
           sm:w-[min(100%,48rem)] sm:max-w-[50rem]
         "
@@ -52,9 +52,9 @@ export default function AppBottomNav() {
         <div className="relative overflow-visible">
           <div
             className="
-              nav-dock-surface absolute inset-0 border border-okami-border/70 bg-okami-panel/25 shadow-panel backdrop-blur-xl
+ nav-dock-surface absolute inset-0 border border-okami-border bg-okami-panel/85 shadow-panel backdrop-blur-xl
               max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0
-              sm:rounded-2xl dark:bg-gray-900/25
+              sm:rounded-2xl
             "
             style={{
               WebkitMaskImage:
@@ -83,10 +83,9 @@ export default function AppBottomNav() {
                       aria-current={active ? 'page' : undefined}
                       onClick={(e) => handleNavClick(item, e)}
                       className="
-                        group flex w-full flex-col items-center justify-end rounded-xl
+ group flex w-full flex-col items-center justify-end rounded-xl
                         outline-none focus-visible:ring-2 focus-visible:ring-okami-accent
                         focus-visible:ring-offset-2 focus-visible:ring-offset-okami-panel
-                        dark:focus-visible:ring-offset-gray-900
                       "
                     >
                       <motion.div
@@ -120,8 +119,8 @@ export default function AppBottomNav() {
                             ${
                               isClockedIn
                                 ? onBreak
-                                  ? 'ring-[3px] ring-okami-warning/90 ring-offset-2 ring-offset-okami-panel dark:ring-offset-gray-900'
-                                  : 'ring-[3px] ring-okami-success/80 ring-offset-2 ring-offset-okami-panel dark:ring-offset-gray-900'
+                                  ? 'ring-[3px] ring-okami-warning/90 ring-offset-2 ring-offset-okami-panel'
+                                  : 'ring-[3px] ring-okami-success/80 ring-offset-2 ring-offset-okami-panel'
                                 : ''
                             }
                           `}
@@ -131,7 +130,7 @@ export default function AppBottomNav() {
                             <span
                               className={`
                                 absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full
-                                ring-2 ring-white dark:ring-gray-900
+                                ring-2 ring-okami-panel
                                 ${onBreak ? 'bg-okami-warning' : 'bg-okami-success animate-pulse'}
                               `}
                               aria-hidden
@@ -144,7 +143,7 @@ export default function AppBottomNav() {
                             ${
                               active
                                 ? 'font-semibold text-okami-accent'
-                                : 'font-medium text-gray-500 dark:text-gray-400'
+                                : 'font-medium text-okami-muted'
                             }
                           `}
                         >
@@ -170,11 +169,10 @@ export default function AppBottomNav() {
                       sm:min-h-[56px]
                       focus-visible:ring-2 focus-visible:ring-okami-accent
                       focus-visible:ring-offset-2 focus-visible:ring-offset-okami-panel
-                      dark:focus-visible:ring-offset-gray-900
                       ${
                         active
-                          ? 'bg-orange-50/80 text-okami-accent dark:bg-orange-950/35'
-                          : 'text-gray-500 hover:bg-black/[0.04] hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.06] dark:hover:text-gray-200'
+                          ? 'bg-okami-accent/10 text-okami-accent'
+                          : 'text-okami-muted hover:bg-okami-subtle hover:text-okami-text'
                       }
                     `}
                   >

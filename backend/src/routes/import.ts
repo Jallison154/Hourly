@@ -4,6 +4,9 @@ import { authenticate, AuthRequest } from '../middleware/auth'
 import prisma from '../utils/prisma'
 import { applyClockInRounding, applyClockOutRounding } from '../utils/timeRounding'
 import { getDateRangeUtc, normalizeTimezone } from '../utils/timezone'
+import { getFrozenPeriods, isInFrozenPeriod } from '../utils/timesheetGuard'
+import { writeAudit } from '../utils/audit'
+import { MAX_NOTES_LENGTH } from '../constants/limits'
 
 const router = express.Router()
 
@@ -41,10 +44,8 @@ function parseBreakTime(breakTimeStr: string): number {
  */
 function parseHoursKeeperCSV(csvContent: string): ImportEntry[] {
   const lines = csvContent.split('\n').filter(line => line.trim())
-  console.log(`Total lines in CSV: ${lines.length}`)
   
   if (lines.length < 2) {
-    console.log('Not enough lines in CSV (need at least 2)')
     return [] // Need at least headers and one data row
   }
 
@@ -56,17 +57,12 @@ function parseHoursKeeperCSV(csvContent: string): ImportEntry[] {
   // Determine header line index and data start index
   const headerLineIndex = isFirstLineHeaders ? 0 : 1
   const dataStartIndex = isFirstLineHeaders ? 1 : 2
-  
-  console.log(`First line is headers: ${isFirstLineHeaders}`)
-  console.log(`Header line index: ${headerLineIndex}, Data start index: ${dataStartIndex}`)
-  
+
   if (lines.length <= dataStartIndex) {
-    console.log('Not enough data rows after headers')
     return []
   }
 
   const headerLine = lines[headerLineIndex]
-  console.log('Header line:', headerLine)
   
   // Parse headers properly (handle quoted values)
   const headerValues: string[] = []
@@ -88,15 +84,9 @@ function parseHoursKeeperCSV(csvContent: string): ImportEntry[] {
   
   const headers = headerValues
   const entries: ImportEntry[] = []
-  
-  console.log('Parsed headers:', headers)
 
   // Parse data rows starting from dataStartIndex
-  console.log(`Parsing ${lines.length - dataStartIndex} data rows`)
   for (let i = dataStartIndex; i < lines.length; i++) {
-    if (i === dataStartIndex) {
-      console.log('First data row:', lines[i])
-    }
     // Parse CSV line respecting quotes - better parser for quoted fields
     const values: string[] = []
     let currentValue = ''
@@ -135,28 +125,15 @@ function parseHoursKeeperCSV(csvContent: string): ImportEntry[] {
       
       if (header === 'start time' || header.includes('start time')) {
         entry.clockIn = value
-        if (i === dataStartIndex) console.log('Found clockIn:', value)
       } else if (header === 'end time' || header.includes('end time')) {
         entry.clockOut = value
-        if (i === dataStartIndex) console.log('Found clockOut:', value)
       } else if (header === 'break time' || header.includes('break time')) {
         breakMinutes = parseBreakTime(value)
-        if (i === dataStartIndex) console.log('Found break time:', value, 'parsed to', breakMinutes, 'minutes')
       } else if (header === 'note' || header.includes('note')) {
         entry.notes = value
         entry.description = value
       }
     })
-    
-    if (i === dataStartIndex) {
-      console.log('Entry after header matching:', {
-        clockIn: entry.clockIn,
-        clockOut: entry.clockOut,
-        breakMinutes,
-        cleanedValues,
-        headers
-      })
-    }
 
     // Extract date from start time if available
     if (entry.clockIn) {
@@ -176,16 +153,9 @@ function parseHoursKeeperCSV(csvContent: string): ImportEntry[] {
         breakMinutes
       }
       entries.push(importEntry)
-    } else {
-      console.log(`Skipping row ${i}: missing clockIn or clockOut`, {
-        clockIn: entry.clockIn,
-        clockOut: entry.clockOut,
-        cleanedValues
-      })
     }
   }
 
-  console.log(`Total entries parsed: ${entries.length}`)
   return entries as any
 }
 
@@ -339,8 +309,8 @@ async function convertToTimeEntry(
     }
 
     // Apply time rounding (round DOWN for clock-in, UP for clock-out)
-    clockIn = applyClockInRounding(clockIn, roundingInterval)
-    clockOut = applyClockOutRounding(clockOut, roundingInterval)
+    clockIn = applyClockInRounding(clockIn, roundingInterval, timezone)
+    clockOut = applyClockOutRounding(clockOut, roundingInterval, timezone)
 
     // Ensure clock out is after clock in
     if (clockOut <= clockIn) {
@@ -365,7 +335,6 @@ async function convertToTimeEntry(
 // Import time entries from Hours Keeper
 router.post('/', authenticate, async (req: AuthRequest, res) => {
   try {
-    console.log('Import request received, body keys:', Object.keys(req.body))
     const { csvContent, startDate, endDate } = req.body
 
     if (!csvContent || typeof csvContent !== 'string') {
@@ -391,15 +360,10 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
     const userTimezone = user?.timezone ?? 'UTC'
 
     // Parse CSV
-    console.log('Starting CSV parse, content length:', csvContent.length)
-    console.log('First 200 chars of CSV:', csvContent.substring(0, 200))
     
     const importEntries = parseHoursKeeperCSV(csvContent)
-    
-    console.log(`Parsed ${importEntries.length} entries from CSV`)
 
     if (importEntries.length === 0) {
-      console.error('No entries parsed. CSV preview:', csvContent.substring(0, 500))
       return res.status(400).json({ 
         error: 'No valid entries found in CSV. Please check the file format. Expected format: First line is date range, second line has headers "Client Name","Start Time","End Time", etc.' 
       })
@@ -450,9 +414,15 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
     // Import entries (skip only true duplicates: same clock-in within 2 minutes)
     let imported = 0
     let skipped = 0
+    let skippedLocked = 0
     const duplicateWindowMs = 2 * 60 * 1000
+    const frozen = await getFrozenPeriods(req.userId!)
 
     for (const entry of timeEntries) {
+      if (isInFrozenPeriod(entry.clockIn, frozen)) {
+        skippedLocked++
+        continue
+      }
       const windowStart = new Date(entry.clockIn.getTime() - duplicateWindowMs)
       const windowEnd = new Date(entry.clockIn.getTime() + duplicateWindowMs)
 
@@ -470,10 +440,11 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
         await prisma.timeEntry.create({
           data: {
             userId: req.userId!,
+            companyId: req.auth?.companyId ?? null,
             clockIn: entry.clockIn,
             clockOut: entry.clockOut,
             totalBreakMinutes: entry.totalBreakMinutes,
-            notes: entry.notes,
+            notes: entry.notes ? entry.notes.slice(0, MAX_NOTES_LENGTH) : null,
             isManualEntry: true
           }
         })
@@ -483,9 +454,19 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
       }
     }
 
+    await writeAudit({
+      actor: req.auth,
+      targetUserId: req.userId,
+      entityType: 'TimeEntry',
+      action: 'time_entry.import',
+      newValues: { imported, skippedDuplicates: skipped, skippedLocked, parsed: importEntries.length },
+      req,
+    })
+
     res.json({
       success: true,
       imported,
+      skippedLocked: skippedLocked > 0 ? skippedLocked : undefined,
       skippedInvalid: skippedInvalid > 0 ? skippedInvalid : undefined,
       skippedBeforeStart: skippedBeforeStart > 0 ? skippedBeforeStart : undefined,
       skippedAfterEnd: skippedAfterEnd > 0 ? skippedAfterEnd : undefined,

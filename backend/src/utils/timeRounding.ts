@@ -1,98 +1,70 @@
+import { DateTime } from 'luxon'
+import { normalizeTimezone } from './timezone'
+
 /**
- * Round a date/time down to the previous interval
- * @param date - The date to round
- * @param intervalMinutes - The rounding interval in minutes (default: 5)
- * @returns The rounded date
+ * Time rounding happens on the user's local wall clock (minute within the local hour), not the
+ * server's. That matters for half- and quarter-hour offset zones (e.g. India +5:30, Nepal +5:45),
+ * where the server's minute and the user's minute differ.
  */
-export function roundTimeDown(date: Date, intervalMinutes: number = 5): Date {
-  const rounded = new Date(date)
-  const minutes = rounded.getMinutes()
-  const remainder = minutes % intervalMinutes
-  
-  // Round down to previous interval
-  rounded.setMinutes(minutes - remainder)
-  
-  // Reset seconds and milliseconds
-  rounded.setSeconds(0)
-  rounded.setMilliseconds(0)
-  
-  return rounded
+
+function toLocal(date: Date, timezone?: string | null): DateTime {
+  return DateTime.fromJSDate(date, { zone: normalizeTimezone(timezone ?? 'UTC') })
 }
 
 /**
- * Round a date/time up to the next interval
- * @param date - The date to round
+ * Round down to the previous interval mark in the local hour (seconds dropped).
  * @param intervalMinutes - The rounding interval in minutes (default: 5)
- * @returns The rounded date
  */
-export function roundTimeUp(date: Date, intervalMinutes: number = 5): Date {
-  const rounded = new Date(date)
-  const minutes = rounded.getMinutes()
-  const remainder = minutes % intervalMinutes
-  
-  if (remainder === 0) {
-    // Already on an interval, keep it as is (don't round up)
-    // This way if you clock in at exactly 8:05, it stays 8:05
-    rounded.setMinutes(minutes)
-  } else {
-    // Round up to next interval
-    rounded.setMinutes(minutes + (intervalMinutes - remainder))
-  }
-  
-  // Reset seconds and milliseconds
-  rounded.setSeconds(0)
-  rounded.setMilliseconds(0)
-  
-  return rounded
+export function roundTimeDown(date: Date, intervalMinutes: number = 5, timezone?: string | null): Date {
+  const local = toLocal(date, timezone).startOf('minute')
+  const remainder = local.minute % intervalMinutes
+  return local.minus({ minutes: remainder }).toJSDate()
 }
 
 /**
- * Round a date/time to the nearest interval (rounds up)
- * @param date - The date to round
- * @param intervalMinutes - The rounding interval in minutes (default: 5)
- * @returns The rounded date
+ * Round up to the next interval mark in the local hour (seconds dropped).
+ * A time already on a mark stays there, so 8:05:40 → 8:05 with a 5-minute interval.
  */
-export function roundTime(date: Date, intervalMinutes: number = 5): Date {
-  return roundTimeUp(date, intervalMinutes)
+export function roundTimeUp(date: Date, intervalMinutes: number = 5, timezone?: string | null): Date {
+  const local = toLocal(date, timezone).startOf('minute')
+  const remainder = local.minute % intervalMinutes
+  if (remainder === 0) return local.toJSDate()
+  return local.plus({ minutes: intervalMinutes - remainder }).toJSDate()
 }
 
-/**
- * Apply rounding to clock in times (rounds DOWN to previous interval)
- */
+/** Round to the next interval (kept for compatibility; rounds up). */
+export function roundTime(date: Date, intervalMinutes: number = 5, timezone?: string | null): Date {
+  return roundTimeUp(date, intervalMinutes, timezone)
+}
+
+/** Clock-in times round DOWN to the previous interval in the user's timezone. */
 export function applyClockInRounding(
   date: Date,
-  roundingInterval: number = 5
+  roundingInterval: number = 5,
+  timezone?: string | null
 ): Date {
-  if (roundingInterval <= 0) {
-    return date // No rounding
-  }
-  return roundTimeDown(date, roundingInterval)
+  if (roundingInterval <= 0) return date
+  return roundTimeDown(date, roundingInterval, timezone)
 }
 
-/**
- * Apply rounding to clock out times (rounds UP to next interval)
- */
+/** Clock-out times round UP to the next interval in the user's timezone. */
 export function applyClockOutRounding(
   date: Date,
-  roundingInterval: number = 5
+  roundingInterval: number = 5,
+  timezone?: string | null
 ): Date {
-  if (roundingInterval <= 0) {
-    return date // No rounding
-  }
-  return roundTimeUp(date, roundingInterval)
+  if (roundingInterval <= 0) return date
+  return roundTimeUp(date, roundingInterval, timezone)
 }
 
 /**
- * Apply rounding to clock in/out times based on user's rounding interval
  * @deprecated Use applyClockInRounding or applyClockOutRounding instead
  */
 export function applyTimeRounding(
   date: Date,
-  roundingInterval: number = 5
+  roundingInterval: number = 5,
+  timezone?: string | null
 ): Date {
-  if (roundingInterval <= 0) {
-    return date // No rounding
-  }
-  return roundTimeUp(date, roundingInterval)
+  if (roundingInterval <= 0) return date
+  return roundTimeUp(date, roundingInterval, timezone)
 }
-

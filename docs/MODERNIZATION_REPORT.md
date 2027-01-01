@@ -33,7 +33,7 @@ Date: 2026-07-16
 - `scripts/backup-sqlite.sh` + hardened `update.sh` (backup → migrate deploy → build → restart → health)
 - Money cents helpers; pay calculator uses threshold + workweek start
 - Shared `workedTime` overlap/break clipping helpers
-- Tax year modules (`federal-2024`, `montana-2024`) + UI estimate disclaimer
+- Year-keyed tax tables (`backend/src/tax/tables.ts`, 2024–2026) + UI estimate disclaimer
 - Prisma migration: `overtimeThresholdHours`, `workweekStartDay`, `AdminAuditLog`
 - Vitest unit tests for money, worked time, tax
 

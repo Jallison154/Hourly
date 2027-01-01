@@ -6,17 +6,22 @@ export default {
   ],
   theme: {
     extend: {
+      borderColor: {
+        DEFAULT: 'rgb(var(--okami-border) / <alpha-value>)',
+      },
       colors: {
         okami: {
-          bg: 'var(--okami-bg)',
-          panel: 'var(--okami-panel)',
-          border: 'var(--okami-border)',
-          accent: 'var(--okami-accent)',
-          'accent-hover': 'var(--okami-accent-hover)',
-          muted: 'var(--okami-muted)',
-          success: 'var(--okami-success)',
-          warning: 'var(--okami-warning)',
-          danger: 'var(--okami-danger)',
+          bg: 'rgb(var(--okami-bg) / <alpha-value>)',
+          panel: 'rgb(var(--okami-panel) / <alpha-value>)',
+          subtle: 'rgb(var(--okami-subtle) / <alpha-value>)',
+          border: 'rgb(var(--okami-border) / <alpha-value>)',
+          text: 'rgb(var(--okami-text) / <alpha-value>)',
+          muted: 'rgb(var(--okami-muted) / <alpha-value>)',
+          accent: 'rgb(var(--okami-accent) / <alpha-value>)',
+          'accent-hover': 'rgb(var(--okami-accent-hover) / <alpha-value>)',
+          success: 'rgb(var(--okami-success) / <alpha-value>)',
+          warning: 'rgb(var(--okami-warning) / <alpha-value>)',
+          danger: 'rgb(var(--okami-danger) / <alpha-value>)',
         },
       },
       borderRadius: {

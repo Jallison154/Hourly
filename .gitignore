@@ -3,3 +3,5 @@
 *.log
 backups/
 *.db-journal
+node_modules/
+*.timestamp-*.mjs

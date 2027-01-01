@@ -98,7 +98,15 @@ export interface TimesheetData {
     weekNumber: number
     start: string
     end: string
-    entries: Array<TimeEntry & { hours: number; breakHours: number }>
+    entries: Array<TimeEntry & {
+      hours: number
+      breakHours: number
+      /** Server-computed split at the weekly OT threshold, in clock-in order */
+      regularHours?: number
+      overtimeHours?: number
+      /** Earned pay for the shift; null while the shift is open */
+      pay?: number | null
+    }>
     totalHours: number
     previousPayPeriodHours?: number // Hours from previous pay period in this week (for accurate overtime calculation)
     pay: PayCalculation

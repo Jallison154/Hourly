@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 
 interface DialogState {
   open: boolean
@@ -62,7 +62,13 @@ export function useDialog() {
     })
   }, [])
 
+  // Settle the pending promise however the dialog is dismissed (Escape, backdrop, X).
+  // After confirm/cancel already resolved it, this second call is a no-op.
+  const pendingCancel = useRef<(() => void) | undefined>(undefined)
+  pendingCancel.current = dialog.open ? dialog.onCancel : undefined
   const closeDialog = useCallback(() => {
+    pendingCancel.current?.()
+    pendingCancel.current = undefined
     setDialog((prev) => ({ ...prev, open: false }))
   }, [])
 

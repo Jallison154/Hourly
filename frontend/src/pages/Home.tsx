@@ -190,7 +190,7 @@ export default function Home() {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-6 flex items-start justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold text-okami-text sm:text-3xl">
                 Home
               </h1>
               <p className="mt-1 text-sm text-okami-muted">
@@ -212,7 +212,7 @@ export default function Home() {
                 <p className="text-xs font-medium uppercase tracking-wide text-okami-muted">
                   Clock status
                 </p>
-                <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
+                <p className="mt-1 text-lg font-semibold text-okami-text">
                   {isClockedIn ? 'Clocked in' : 'Clocked out'}
                 </p>
                 {liveShiftLabel && (
@@ -221,7 +221,7 @@ export default function Home() {
               </div>
               <span
                 className={`inline-flex h-3 w-3 rounded-full ${
-                  isClockedIn ? 'bg-okami-success animate-pulse' : 'bg-gray-300 dark:bg-gray-600'
+                  isClockedIn ? 'bg-okami-success animate-pulse' : 'bg-okami-border'
                 }`}
                 aria-hidden
               />
@@ -258,7 +258,7 @@ export default function Home() {
               <p className="text-xs font-medium uppercase tracking-wide text-okami-muted">
                 Next scheduled
               </p>
-              <p className="mt-1 text-base font-semibold text-gray-900 dark:text-white">
+              <p className="mt-1 text-base font-semibold text-okami-text">
                 {nextShiftLabel}
               </p>
               <Link to="/schedule" className="mt-2 inline-block text-sm font-medium text-okami-accent">
@@ -269,7 +269,7 @@ export default function Home() {
               <p className="text-xs font-medium uppercase tracking-wide text-okami-muted">
                 Timesheet
               </p>
-              <p className="mt-1 text-base font-semibold capitalize text-gray-900 dark:text-white">
+              <p className="mt-1 text-base font-semibold capitalize text-okami-text">
                 {timesheetStatus ? String(timesheetStatus).toLowerCase() : 'Open'}
               </p>
               <Link to="/timesheet" className="mt-2 inline-block text-sm font-medium text-okami-accent">
@@ -281,7 +281,7 @@ export default function Home() {
           {/* Recent activity */}
           <section className="mb-4 rounded-2xl border border-okami-border bg-okami-panel p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Recent activity</h2>
+              <h2 className="text-sm font-semibold text-okami-text">Recent activity</h2>
               <Link to="/timesheet" className="text-sm font-medium text-okami-accent">
                 All entries
               </Link>
@@ -296,7 +296,7 @@ export default function Home() {
                   return (
                     <li key={entry.id} className="flex items-center justify-between py-2.5 text-sm">
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-gray-900 dark:text-white">
+                        <p className="truncate font-medium text-okami-text">
                           {cin.toLocaleDateString(undefined, {
                             weekday: 'short',
                             month: 'short',
@@ -310,7 +310,7 @@ export default function Home() {
                             : ' – now'}
                         </p>
                       </div>
-                      <span className="shrink-0 font-medium text-gray-800 dark:text-gray-200">
+                      <span className="shrink-0 font-medium text-okami-text">
                         {formatHours(hours)}
                       </span>
                     </li>
@@ -354,7 +354,7 @@ function StatCard({
       <p className="text-[11px] font-medium uppercase tracking-wide text-okami-muted">{label}</p>
       <p
         className={`mt-1 text-xl font-bold tabular-nums ${
-          accent ? 'text-okami-accent' : 'text-gray-900 dark:text-white'
+          accent ? 'text-okami-accent' : 'text-okami-text'
         }`}
       >
         {value}
