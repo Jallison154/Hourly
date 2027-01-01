@@ -19,6 +19,8 @@ export interface User {
   companyId?: string | null
   managerId?: string | null
   mustResetPassword?: boolean
+  /** Show the setup wizard before the app */
+  needsSetup?: boolean
   hourlyRate: number
   overtimeRate?: number
   overtimeThresholdHours?: number

@@ -8,7 +8,7 @@ const router = express.Router()
 
 const updateProfileSchema = z.object({
   name: z.string().min(1).optional(),
-  hourlyRate: z.number().positive().optional(),
+  hourlyRate: z.number().min(0).optional(),
   overtimeRate: z.number().positive().optional(),
   overtimeThresholdHours: z.number().positive().max(168).optional(),
   workweekStartDay: z.number().int().min(0).max(6).optional(),
@@ -33,6 +33,7 @@ const userPublicSelect = {
   companyId: true,
   managerId: true,
   mustResetPassword: true,
+  needsSetup: true,
   hourlyRate: true,
   overtimeRate: true,
   overtimeThresholdHours: true,
@@ -131,7 +132,11 @@ router.post('/change-password', authenticate, async (req: AuthRequest, res) => {
     // Verify current password
     const isValid = await bcrypt.compare(currentPassword, user.password)
     if (!isValid) {
-      return res.status(401).json({ error: 'Current password is incorrect' })
+      // 400, not 401: the session is fine, and the app signs people out on 401
+      return res.status(400).json({ error: 'Current password is incorrect' })
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ error: 'Choose a password you are not already using' })
     }
     
     // Hash new password
@@ -140,7 +145,7 @@ router.post('/change-password', authenticate, async (req: AuthRequest, res) => {
     // Update password
     await prisma.user.update({
       where: { id: req.userId },
-      data: { password: hashedPassword }
+      data: { password: hashedPassword, mustResetPassword: false }
     })
     
     res.json({ message: 'Password changed successfully' })
@@ -149,6 +154,21 @@ router.post('/change-password', authenticate, async (req: AuthRequest, res) => {
       return res.status(400).json({ error: error.errors })
     }
     console.error('Change password error:', error)
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+// Finish (or skip) the setup wizard
+router.post('/complete-setup', authenticate, async (req: AuthRequest, res) => {
+  try {
+    const user = await prisma.user.update({
+      where: { id: req.userId },
+      data: { needsSetup: false },
+      select: userPublicSelect,
+    })
+    res.json(user)
+  } catch (error) {
+    console.error('Complete setup error:', error)
     res.status(500).json({ error: 'Internal server error' })
   }
 })

@@ -6,9 +6,11 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, name: string, hourlyRate?: number) => Promise<void>
+  register: (email: string, password: string, name: string, inviteToken?: string) => Promise<void>
   logout: () => Promise<void>
   updateUser: (updates: Partial<User>) => Promise<void>
+  refreshUser: () => Promise<void>
+  completeSetup: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -39,14 +41,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const refreshUser = async () => setUser(await userAPI.getProfile())
+
+  const completeSetup = async () => setUser(await userAPI.completeSetup())
+
   const login = async (email: string, password: string) => {
-    const data = await authAPI.login(email, password)
-    setUser(data.user)
+    await authAPI.login(email, password)
+    // The sign-in response is only a summary; screens need the full profile (pay period, timezone…)
+    await refreshUser()
   }
 
-  const register = async (email: string, password: string, name: string, hourlyRate?: number) => {
-    const data = await authAPI.register(email, password, name, hourlyRate)
-    setUser(data.user)
+  const register = async (email: string, password: string, name: string, inviteToken?: string) => {
+    await authAPI.register(email, password, name, inviteToken)
+    await refreshUser()
   }
 
   const logout = async () => {
@@ -60,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser, refreshUser, completeSetup }}>
       {children}
     </AuthContext.Provider>
   )

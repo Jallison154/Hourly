@@ -1,21 +1,33 @@
-# Promoting the first administrator
+# Administrator and user setup
 
-Hourly administrators are normal user accounts with `role = ADMIN`.
+Administrators are normal accounts with `role = ADMIN`.
 
-## Steps
+## Who becomes the first administrator
 
-1. Register (or use an existing) employee account.
-2. Ensure `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`) is set in `backend/.env`.
-3. Call the one-time bootstrap endpoint:
+- **New install:** the first person to create an account.
+- **Existing install with one account:** that account, the next time the backend starts.
+- **Existing install with several accounts and no admin:** set `ADMIN_EMAIL` to the right
+  account and restart. Hourly never guesses; the backend log says when it needs this.
 
-```bash
-curl -s -X POST http://localhost:5000/api/auth/bootstrap-admin \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","adminPassword":"YOUR_ADMIN_PASSWORD"}'
-```
+`ADMIN_EMAIL` is ignored once any administrator exists. When the first administrator is set,
+open sign-up is turned off. Turn it back on under **Settings → Users** if you want it.
 
-4. Log in with that user’s email/password. Open **More → Admin dashboard**.
-5. After at least one ADMIN exists, bootstrap is disabled unless `FORCE_ADMIN_BOOTSTRAP=true`.
-6. Prefer rotating away from a long-lived `ADMIN_PASSWORD` once you have ADMIN users.
+The older `POST /api/auth/bootstrap-admin` endpoint (with `ADMIN_PASSWORD`) still works while
+there is no administrator.
 
-Managers are assigned via `PATCH /api/employees/:id` with `{ "managerId": "..." }` (ADMIN only).
+## Adding people
+
+**Settings → Users → Add person**, then either:
+
+- **Invite link:** they open it, choose a password and go through setup. Works once, lasts 7 days.
+  A new link for the same address replaces the old one.
+- **Temporary password:** creates the account now. They must choose their own password at first sign-in.
+
+If Hourly sits behind Cloudflare Access (or similar), also allow the person's email there,
+or they never reach the invite page.
+
+## Managing people
+
+The same page changes names, emails, roles, managers and rates, resets forgotten passwords and
+deactivates accounts. Deactivating signs the person out and keeps their hours.
+The last administrator cannot be demoted or deactivated.
