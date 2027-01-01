@@ -3,7 +3,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import Button from '../components/Button'
 import AuthLayout from '../components/AuthLayout'
-import { LoadingState, Notice } from '../components/ui'
+import { Input, LoadingState, Notice } from '../components/ui'
 import { authAPI } from '../services/api'
 import { errorMessage } from '../utils/errors'
 
@@ -89,7 +89,7 @@ export default function Register() {
         mode.kind === 'first' ? null : (
           <>
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-accent-ink hover:underline">
+            <Link to="/login" className="font-semibold text-okami-accent hover:underline">
               Sign in
             </Link>
           </>
@@ -112,7 +112,7 @@ export default function Register() {
               <label htmlFor="register-name" className="field-label">
                 Name
               </label>
-              <input
+              <Input
                 id="register-name"
                 name="name"
                 type="text"
@@ -120,7 +120,6 @@ export default function Register() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="field"
               />
             </div>
 
@@ -128,7 +127,7 @@ export default function Register() {
               <label htmlFor="register-email" className="field-label">
                 Email
               </label>
-              <input
+              <Input
                 id="register-email"
                 name="email"
                 type="email"
@@ -137,7 +136,7 @@ export default function Register() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 readOnly={mode.kind === 'invite'}
-                className="field read-only:text-ink-muted"
+                className="read-only:text-okami-muted"
               />
               {mode.kind === 'invite' && <p className="field-hint">Your invite is for this address.</p>}
             </div>
@@ -146,7 +145,7 @@ export default function Register() {
               <label htmlFor="register-password" className="field-label">
                 Password
               </label>
-              <input
+              <Input
                 id="register-password"
                 name="password"
                 type="password"
@@ -156,7 +155,6 @@ export default function Register() {
                 required
                 minLength={10}
                 aria-describedby="register-password-hint"
-                className="field"
               />
               <p id="register-password-hint" className="field-hint">
                 At least 10 characters.

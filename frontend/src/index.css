@@ -144,3 +144,13 @@ body {
   background-repeat: no-repeat;
   background-size: 1.25rem;
 }
+
+/* Labels and hints for forms that lay out their own fields (same look as <Field>) */
+@layer components {
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-okami-text;
+  }
+  .field-hint {
+    @apply mt-1.5 text-xs text-okami-muted;
+  }
+}

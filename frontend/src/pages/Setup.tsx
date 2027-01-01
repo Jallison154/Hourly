@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import Button from '../components/Button'
 import InviteForm from '../components/InviteForm'
-import { Notice, Segmented } from '../components/ui'
+import { Input, Notice, Segmented, Select } from '../components/ui'
 import { companyAPI, userAPI } from '../services/api'
 import { errorMessage } from '../utils/errors'
 import type { User } from '../types'
@@ -139,12 +139,12 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
   const canGoBack = index > 0 && steps[index - 1] !== 'password'
 
   return (
-    <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-14">
+    <div className="min-h-dvh bg-okami-bg px-4 py-8 sm:py-14">
       <main className="mx-auto w-full max-w-lg">
         <div className="mb-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <img src="/logo-icon.svg" alt="" className="h-8 w-8" />
-            <span className="font-display text-lg font-bold text-ink">Hourly</span>
+            <span className="font-display text-lg font-bold text-okami-text">Hourly</span>
           </div>
           <Button variant="ghost" size="sm" onClick={() => void onLogout()}>
             Sign out
@@ -153,7 +153,7 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
 
         {steps.length > 1 && (
           <div className="mb-6">
-            <p className="text-sm font-medium text-ink-muted">
+            <p className="text-sm font-medium text-okami-muted">
               Step {index + 1} of {steps.length}
             </p>
             <div
@@ -162,19 +162,19 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
               aria-valuemin={1}
               aria-valuemax={steps.length}
               aria-valuenow={index + 1}
-              className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3"
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-okami-subtle"
             >
               <div
-                className="h-full rounded-full bg-accent transition-[width]"
+                className="h-full rounded-full bg-okami-accent transition-[width]"
                 style={{ width: `${((index + 1) / steps.length) * 100}%` }}
               />
             </div>
           </div>
         )}
 
-        <div className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-7">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{title}</h1>
-          <p className="mt-1 text-sm text-ink-muted">{description}</p>
+        <div className="rounded-panel border border-okami-border bg-okami-panel p-5 shadow-panel sm:p-7">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-okami-text">{title}</h1>
+          <p className="mt-1 text-sm text-okami-muted">{description}</p>
 
           {error && (
             <Notice tone="danger" className="mt-5">
@@ -224,31 +224,29 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
                   <label htmlFor="setup-name" className="field-label">
                     Name
                   </label>
-                  <input
+                  <Input
                     id="setup-name"
                     value={form.name}
                     onChange={(e) => set({ name: e.target.value })}
                     required
                     autoComplete="name"
-                    className="field"
                   />
                 </div>
                 <div>
                   <label htmlFor="setup-timezone" className="field-label">
                     Time zone
                   </label>
-                  <select
+                  <Select
                     id="setup-timezone"
                     value={form.timezone}
                     onChange={(e) => set({ timezone: e.target.value })}
-                    className="field"
                   >
                     {zones.map((zone) => (
                       <option key={zone} value={zone}>
                         {zone.replace(/_/g, ' ')}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </>
             )}
@@ -259,23 +257,22 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
                   <label htmlFor="setup-week" className="field-label">
                     Work week starts on
                   </label>
-                  <select
+                  <Select
                     id="setup-week"
                     value={form.workweekStartDay}
                     onChange={(e) => set({ workweekStartDay: Number(e.target.value) })}
-                    className="field"
                   >
                     {DAYS.map((day, i) => (
                       <option key={day} value={i}>
                         {day}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <p className="field-label">Pay period</p>
                   <Segmented
-                    label="Pay period"
+                    ariaLabel="Pay period"
                     value={form.payPeriodType}
                     onChange={(payPeriodType) => set({ payPeriodType })}
                     options={[
@@ -300,11 +297,10 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
                   <label htmlFor="setup-rounding" className="field-label">
                     Round clock times up to
                   </label>
-                  <select
+                  <Select
                     id="setup-rounding"
                     value={form.timeRoundingInterval}
                     onChange={(e) => set({ timeRoundingInterval: Number(e.target.value) })}
-                    className="field"
                   >
                     {[...new Set([5, 10, 15, 30, form.timeRoundingInterval])]
                       .sort((a, b) => a - b)
@@ -313,7 +309,7 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
                           {minutes} minutes
                         </option>
                       ))}
-                  </select>
+                  </Select>
                 </div>
               </>
             )}
@@ -358,21 +354,20 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
                   <label htmlFor="setup-company" className="field-label">
                     Company or team name
                   </label>
-                  <input
+                  <Input
                     id="setup-company"
                     value={company.name}
                     onChange={(e) => setCompany({ ...company, name: e.target.value })}
                     required
                     maxLength={120}
                     autoComplete="organization"
-                    className="field"
                   />
                   <p className="field-hint">Shown to people you invite.</p>
                 </div>
                 <div>
                   <p className="field-label">Who can create an account</p>
                   <Segmented
-                    label="Who can create an account"
+                    ariaLabel="Who can create an account"
                     value={company.registrationEnabled ? 'open' : 'invite'}
                     onChange={(value) => setCompany({ ...company, registrationEnabled: value === 'open' })}
                     options={[
@@ -381,14 +376,14 @@ function Wizard({ user, steps, onLogout }: { user: User; steps: StepId[]; onLogo
                     ]}
                   />
                 </div>
-                <p className="text-sm text-ink-muted">
+                <p className="text-sm text-okami-muted">
                   New people start with your time zone, work week, pay period and overtime settings. They set
                   their own hourly rate, which only they can see.
                 </p>
               </>
             )}
 
-            <div className="flex items-center justify-between gap-3 border-t border-line pt-5">
+            <div className="flex items-center justify-between gap-3 border-t border-okami-border pt-5">
               {canGoBack ? (
                 <Button
                   variant="ghost"
@@ -442,7 +437,7 @@ function PasswordField({
       <label htmlFor={`setup-${id}`} className="field-label">
         {label}
       </label>
-      <input
+      <Input
         id={`setup-${id}`}
         type="password"
         value={value}
@@ -450,7 +445,6 @@ function PasswordField({
         required
         minLength={id === 'current' ? undefined : 10}
         autoComplete={autoComplete}
-        className="field"
       />
       {hint && <p className="field-hint">{hint}</p>}
     </div>
@@ -482,14 +476,13 @@ function NumberField({
       <label htmlFor={`setup-${id}`} className="field-label">
         {label}
       </label>
-      <input
+      <Input
         id={`setup-${id}`}
         type="number"
         inputMode="decimal"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
-        className="field"
         {...input}
       />
       {hint && <p className="field-hint">{hint}</p>}

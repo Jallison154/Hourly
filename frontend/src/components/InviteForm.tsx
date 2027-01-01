@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Button from './Button'
 import CopyField from './CopyField'
-import { Notice, Segmented } from './ui'
+import { Input, Notice, Segmented, Select } from './ui'
 import { employeesAPI } from '../services/api'
 import { errorMessage } from '../utils/errors'
 import { ROLE_LABELS } from '../utils/roles'
@@ -80,7 +80,7 @@ export default function InviteForm({
       {error && <Notice tone="danger">{error}</Notice>}
       {allowDirect && (
         <Segmented
-          label="How to add them"
+          ariaLabel="How to add them"
           value={method}
           onChange={setMethod}
           options={[
@@ -94,13 +94,12 @@ export default function InviteForm({
           <label htmlFor="invite-name" className="field-label">
             Name
           </label>
-          <input
+          <Input
             id="invite-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
             autoComplete="off"
-            className="field"
           />
         </div>
       )}
@@ -108,32 +107,30 @@ export default function InviteForm({
         <label htmlFor="invite-email" className="field-label">
           Email
         </label>
-        <input
+        <Input
           id="invite-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
           autoComplete="off"
-          className="field"
         />
       </div>
       <div>
         <label htmlFor="invite-role" className="field-label">
           Role
         </label>
-        <select
+        <Select
           id="invite-role"
           value={role}
           onChange={(e) => setRole(e.target.value as UserRole)}
-          className="field"
         >
           {(Object.keys(ROLE_LABELS) as UserRole[]).map((r) => (
             <option key={r} value={r}>
               {ROLE_LABELS[r]}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <Button type="submit" fullWidth loading={saving}>
         {method === 'invite' ? 'Create invite link' : 'Create account'}

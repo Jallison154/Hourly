@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { EnvelopeIcon, UserPlusIcon } from '@heroicons/react/24/outline'
 import Button from '../components/Button'
@@ -7,7 +6,7 @@ import CopyField from '../components/CopyField'
 import Dialog from '../components/Dialog'
 import InviteForm from '../components/InviteForm'
 import Sheet from '../components/Sheet'
-import { Badge, Card, LoadingState, Notice, Page, PageHeader, Segmented } from '../components/ui'
+import { Badge, Card, Input, LoadingState, Notice, Page, PageHeader, Segmented, Select } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { useDialog } from '../hooks/useDialog'
 import { companyAPI, employeesAPI, type Employee, type PendingInvite } from '../services/api'
@@ -55,11 +54,7 @@ export default function Users() {
       <PageHeader
         title="Users"
         subtitle="Who can sign in, and what they can do."
-        eyebrow={
-          <Link to="/settings" className="hover:underline">
-            Settings
-          </Link>
-        }
+        back={{ to: '/settings', label: 'Settings' }}
         actions={
           <Button leftIcon={<UserPlusIcon className="h-5 w-5" aria-hidden />} onClick={() => setAdding(true)}>
             Add person
@@ -76,16 +71,16 @@ export default function Users() {
 
       {people && (
         <div className="space-y-5">
-          <Card padding="none">
-            <ul className="divide-y divide-line">
+          <Card padded={false}>
+            <ul className="divide-y divide-okami-border">
               {people.map((person) => (
                 <li key={person.id} className="flex items-center gap-3 px-4 py-4 sm:px-5">
                   <div className="min-w-0 flex-1">
-                    <p className="break-words font-semibold text-ink">
+                    <p className="break-words font-semibold text-okami-text">
                       {person.name}
-                      {person.id === user?.id && <span className="font-normal text-ink-muted"> (you)</span>}
+                      {person.id === user?.id && <span className="font-normal text-okami-muted"> (you)</span>}
                     </p>
-                    <p className="break-all text-sm text-ink-muted">{person.email}</p>
+                    <p className="break-all text-sm text-okami-muted">{person.email}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <Badge tone={person.role === 'EMPLOYEE' ? 'neutral' : 'accent'}>{ROLE_NAMES[person.role]}</Badge>
                       {!person.isActive && <Badge tone="danger">Deactivated</Badge>}
@@ -103,15 +98,15 @@ export default function Users() {
           </Card>
 
           {invites.length > 0 && (
-            <Card padding="none">
-              <h2 className="border-b border-line px-4 py-3 font-semibold text-ink sm:px-5">Waiting to join</h2>
-              <ul className="divide-y divide-line">
+            <Card padded={false}>
+              <h2 className="border-b border-okami-border px-4 py-3 font-semibold text-okami-text sm:px-5">Waiting to join</h2>
+              <ul className="divide-y divide-okami-border">
                 {invites.map((invite) => (
                   <li key={invite.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                    <EnvelopeIcon className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden />
+                    <EnvelopeIcon className="h-5 w-5 shrink-0 text-okami-muted" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="break-all font-medium text-ink">{invite.email}</p>
-                      <p className="text-sm text-ink-muted">
+                      <p className="break-all font-medium text-okami-text">{invite.email}</p>
+                      <p className="text-sm text-okami-muted">
                         {ROLE_NAMES[invite.role]}, link expires {format(parseISO(invite.expiresAt), 'MMM d')}
                       </p>
                     </div>
@@ -248,27 +243,25 @@ function EditPerson({
         <label htmlFor="edit-name" className="field-label">
           Name
         </label>
-        <input
+        <Input
           id="edit-name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           required
           autoComplete="off"
-          className="field"
         />
       </div>
       <div>
         <label htmlFor="edit-email" className="field-label">
           Email
         </label>
-        <input
+        <Input
           id="edit-email"
           type="email"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
           required
           autoComplete="off"
-          className="field"
         />
         <p className="field-hint">They sign in with this address.</p>
       </div>
@@ -276,19 +269,18 @@ function EditPerson({
         <label htmlFor="edit-role" className="field-label">
           Role
         </label>
-        <select
+        <Select
           id="edit-role"
           value={form.role}
           onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
           disabled={isSelf}
-          className="field"
         >
           {(Object.keys(ROLE_LABELS) as UserRole[]).map((role) => (
             <option key={role} value={role}>
               {ROLE_LABELS[role]}
             </option>
           ))}
-        </select>
+        </Select>
         {isSelf && <p className="field-hint">Another admin has to change your role.</p>}
       </div>
       {!isSelf && (
@@ -296,11 +288,10 @@ function EditPerson({
           <label htmlFor="edit-manager" className="field-label">
             Manager
           </label>
-          <select
+          <Select
             id="edit-manager"
             value={form.managerId}
             onChange={(e) => setForm({ ...form, managerId: e.target.value })}
-            className="field"
           >
             <option value="">None</option>
             {managers.map((m) => (
@@ -308,7 +299,7 @@ function EditPerson({
                 {m.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
       <Button type="submit" fullWidth loading={busy === 'save'} disabled={!!busy}>
@@ -316,7 +307,7 @@ function EditPerson({
       </Button>
 
       {!isSelf && (
-        <div className="space-y-3 border-t border-line pt-4">
+        <div className="space-y-3 border-t border-okami-border pt-4">
           {confirming ? (
             <Notice
               tone="warning"
@@ -405,20 +396,19 @@ function CompanyCard() {
           <label htmlFor="company-name" className="field-label">
             Company or team name
           </label>
-          <input
+          <Input
             id="company-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
             maxLength={120}
             disabled={!loaded}
-            className="field"
           />
         </div>
         <div>
           <p className="field-label">Who can create an account</p>
           <Segmented
-            label="Who can create an account"
+            ariaLabel="Who can create an account"
             value={access}
             onChange={setAccess}
             options={[

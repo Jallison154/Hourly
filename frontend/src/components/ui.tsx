@@ -333,6 +333,18 @@ export function PageSkeleton() {
   )
 }
 
+export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+  return (
+    <div className="flex min-h-[50dvh] items-center justify-center gap-3 text-okami-muted" role="status">
+      <span
+        className="h-5 w-5 animate-spin rounded-full border-2 border-okami-border border-t-okami-accent"
+        aria-hidden
+      />
+      {label}
+    </div>
+  )
+}
+
 /* ---------- Forms ---------- */
 
 export function Field({

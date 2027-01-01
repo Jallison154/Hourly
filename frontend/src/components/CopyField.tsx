@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import Button from './Button'
+import { Input } from './ui'
 
 /** Read-only value with a copy button. Falls back to selecting the text on plain-HTTP (LAN) addresses. */
 export default function CopyField({ label, value }: { label: string; value: string }) {
@@ -22,13 +23,13 @@ export default function CopyField({ label, value }: { label: string; value: stri
         {label}
       </label>
       <div className="flex gap-2">
-        <input
+        <Input
           id="copy-value"
           ref={inputRef}
           readOnly
           value={value}
           onFocus={(e) => e.target.select()}
-          className="field min-w-0 flex-1 font-mono text-sm"
+          className="min-w-0 flex-1 font-mono text-sm"
         />
         <Button variant="secondary" onClick={copy}>
           {status === 'copied' ? 'Copied' : 'Copy'}

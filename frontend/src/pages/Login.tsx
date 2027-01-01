@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import Button from '../components/Button'
 import AuthLayout from '../components/AuthLayout'
-import { Notice } from '../components/ui'
+import { Input, Notice } from '../components/ui'
 import { authAPI } from '../services/api'
 
 export default function Login() {
@@ -79,7 +79,7 @@ export default function Login() {
         canRegister ? (
           <>
             New to Hourly?{' '}
-            <Link to="/register" className="font-semibold text-accent-ink hover:underline">
+            <Link to="/register" className="font-semibold text-okami-accent hover:underline">
               Create an account
             </Link>
           </>
@@ -103,7 +103,7 @@ export default function Login() {
           <label htmlFor="email" className="field-label">
             Email
           </label>
-          <input
+          <Input
             id="email"
             name="email"
             type="email"
@@ -111,7 +111,6 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="field"
           />
         </div>
 
@@ -119,7 +118,7 @@ export default function Login() {
           <label htmlFor="password" className="field-label">
             Password
           </label>
-          <input
+          <Input
             id="password"
             name="password"
             type="password"
@@ -127,7 +126,6 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="field"
           />
         </div>
 
