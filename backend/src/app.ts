@@ -20,6 +20,10 @@ import { AuthRequest } from './middleware/auth'
 
 const app = express()
 
+// Requests arrive through the frontend's nginx. Trust that one hop so rate limits
+// apply per visitor instead of to everyone behind the proxy together.
+app.set('trust proxy', 1)
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
